@@ -25,26 +25,6 @@ func (s *Store) Backup(ctx context.Context, dst string) error {
 	return os.Chmod(dst, 0o600)
 }
 
-// BackupTo streams a snapshot to w through a private temporary file.
-func (s *Store) BackupTo(ctx context.Context, w io.Writer) error {
-	dir, err := os.MkdirTemp("", "schleuse-backup-")
-	if err != nil {
-		return err
-	}
-	defer func() { _ = os.RemoveAll(dir) }()
-	path := filepath.Join(dir, "backup.db")
-	if err := s.Backup(ctx, path); err != nil {
-		return err
-	}
-	f, err := os.Open(path) //nolint:gosec // path is inside our own temp dir
-	if err != nil {
-		return err
-	}
-	defer func() { _ = f.Close() }()
-	_, err = io.Copy(w, f)
-	return err
-}
-
 // ErrLocked means another process (the running server) holds the database.
 var ErrLocked = errors.New("database is in use by a running schleuse")
 

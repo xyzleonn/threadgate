@@ -5,6 +5,7 @@ go 1.27
 require (
 	github.com/makiuchi-d/gozxing v0.1.1
 	golang.org/x/crypto v0.62.0
+	golang.org/x/term v0.49.0
 	golang.zx2c4.com/wireguard/wgctrl v0.0.0-20241231184526-a9ab2273dd10
 	modernc.org/sqlite v1.64.0
 	rsc.io/qr v0.2.0

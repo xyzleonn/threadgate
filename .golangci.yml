@@ -13,7 +13,7 @@ linters:
   exclusions:
     rules:
       - path: _test\.go
-        linters: [gosec, noctx]
+        linters: [gosec, noctx, bodyclose] # test helpers close bodies themselves
 formatters:
   enable:
     - gofmt
