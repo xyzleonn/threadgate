@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+
+/* Design tokens follow in phase 3. Until then: system font, calm neutrals. */
+:root {
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
