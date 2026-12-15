@@ -38,7 +38,7 @@ Sie stehen nicht in der DB. Die API liest sie live aus `wg0` und gibt sie mit `m
 
 ## traffic_hourly / counter_state
 
-- Ein Sammel-Job liest alle 10 s die Kernel-Zähler, bildet die Differenz zu `counter_state` und addiert sie zur aktuellen Stunde.
+- Der Collector liest alle 2 s die Kernel-Zähler (Live-Raten), bildet die Differenz zum letzten Stand und schreibt alle 10 s in die aktuelle Stunde (D-19).
 - Sinkt ein Zähler, wurde der Peer neu angelegt (Neustart, Pause). Dann ist das Delta der neue Wert selbst (D-06).
 - Zeilen, die älter als 31 Tage sind, löscht derselbe Job.
 - `rx` = vom Gerät empfangen (sein **Upload**), `tx` = an das Gerät gesendet (sein **Download**).
@@ -55,6 +55,7 @@ Sie stehen nicht in der DB. Die API liest sie live aus `wg0` und gibt sie mit `m
 |---|---|---|
 | `endpoint` | `"203.0.113.10:51820"` | Server-Adresse für Client-Configs |
 | `dns` | `["10.66.0.1"]` | DNS für Client-Configs |
-| `ipv6_prefix` | `"fdd2:8840:f04b::/64"` | ULA aus D-14 |
 | `theme` | `"system"` | `light · dark · system` |
-| `mtu` | `1420` | aus Phase 1 |
+| `mtu` | `1420` | aus Phase 1; `0` = Client entscheidet |
+
+Die VPN-Netze sind **keine** Einstellung, sondern Startparameter (D-22).

@@ -1,6 +1,6 @@
 # Bedrohungsmodell
 
-Stand: Phase 0. Wird in Phase 7 gegen den fertigen Code geprüft.
+Stand: Phase 2. Wird in Phase 7 gegen den fertigen Code geprüft. ✓ = umgesetzt und durch Tests abgedeckt.
 
 ## Was schützen wir?
 
@@ -35,20 +35,20 @@ localhost ──> Panel (SSH-Tunnel für den ersten Zugriff)
 | # | Bedrohung | Gegenmaßnahme | Phase |
 |---|---|---|---|
 | T1 | Panel aus dem Internet erreichbar | lauscht nur auf `127.0.0.1` und `10.66.0.1`; `0.0.0.0` wird beim Start abgelehnt; nftables lässt nur 22/tcp und 51820/udp öffentlich zu | 0 ✓, 1, 5 |
-| T2 | Passwort raten | Argon2id, Rate-Limit pro Quell-IP und global, keine Nutzernamen-Aufzählung (es gibt nur einen Admin) | 2 |
-| T3 | CSRF | `SameSite=Strict`, CSRF-Token-Header bei allen ändernden Anfragen | 2 |
-| T4 | DNS-Rebinding (fremde Domain zeigt auf 127.0.0.1) | strenge Prüfung des `Host`-Headers gegen eine Allowlist | 2 |
+| T2 | Passwort raten | Argon2id, Rate-Limit pro Quell-IP und global, keine Nutzernamen-Aufzählung (es gibt nur einen Admin) | 2 ✓ |
+| T3 | CSRF | `SameSite=Strict`, CSRF-Token-Header bei allen ändernden Anfragen | 2 ✓ |
+| T4 | DNS-Rebinding (fremde Domain zeigt auf 127.0.0.1) | strenge Prüfung des `Host`-Headers gegen eine Allowlist | 2 ✓ |
 | T5 | XSS | Svelte escaped standardmäßig, kein `{@html}` mit Nutzerdaten, strikte CSP ohne `unsafe-inline` | 0 ✓, 3 |
 | T6 | Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY` | 0 ✓ |
-| T7 | Geheimnisse in Logs | Keys/Tokens nie loggen; Config-Antworten mit `Cache-Control: no-store`; Test, der Logs nach Key-Mustern durchsucht | 2 |
-| T8 | Verlorenes Gerät | Gerät pausieren/löschen entfernt den Peer sofort aus `wg0` | 2 |
+| T7 | Geheimnisse in Logs | Keys/Tokens nie loggen; Config-Antworten mit `Cache-Control: no-store`; Test, der Logs nach Key-Mustern durchsucht | 2 ✓ |
+| T8 | Verlorenes Gerät | Gerät pausieren/löschen entfernt den Peer sofort aus `wg0` | 2 ✓ |
 | T9 | Schleuse kompromittiert | eigener Nutzer, nur `CAP_NET_ADMIN`, gehärtete systemd-Unit (`ProtectSystem=strict` usw.), kein Zugriff auf den Server-Private-Key | 5 |
-| T10 | Schleuse löscht das Notfall-Gerät | `wgctrl` nie mit `ReplacePeers`; Abgleich fasst nur Peers aus der DB an; Hosts `.2–.9` sind reserviert | 0 ✓, 2 |
+| T10 | Schleuse löscht das Notfall-Gerät | `wgctrl` nie mit `ReplacePeers`; Abgleich fasst nur Peers aus der DB an; Hosts `.2–.9` sind reserviert | 0 ✓, 2 ✓ |
 | T11 | Aussperren durch Firewall-Änderung | Änderungen mit automatischem Rollback (`nft` + Timer), Hinweis auf die Hoster-Konsole | 1 |
 | T12 | SSH-Brute-Force | nur Key-Login, Passwort-Login erst nach bestätigtem Key-Login abschalten | 1 |
 | T13 | DNS-Leak | Unbound nur auf `10.66.0.1`; Client-Config setzt `DNS = 10.66.0.1`; Leak-Test auf echten Geräten | 1 |
 | T14 | IPv6-Leak | Modus „Alles“ routet `::/0` durch den Tunnel, auch wenn der Server kein IPv6 hätte | 1 |
-| T15 | Backup gerät in falsche Hände | Hinweis in der UI; Datei mit restriktivem Namen, keine Server-Kopie im Web-Root | 2 |
+| T15 | Backup gerät in falsche Hände | Hinweis in der UI; Datei mit restriktivem Namen, keine Server-Kopie im Web-Root | 2 ✓ |
 | T16 | Lücke in Abhängigkeiten | wenige Abhängigkeiten, `govulncheck` und `npm audit` | 7 |
 
 ## Bewusst nicht abgedeckt

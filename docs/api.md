@@ -1,13 +1,14 @@
 # API
 
 Basis: `/api`. Alles JSON (UTF-8), außer SSE und Backup-Download.
-✓ = in Phase 0 umgesetzt, der Rest folgt in Phase 2.
+Stand Phase 2: alles umgesetzt und getestet (`internal/api/api_test.go`).
 
 ## Konventionen
 
 - **Auth:** Cookie `schleuse_session` (`HttpOnly`, `SameSite=Strict`, `Path=/`).
 - **CSRF:** Jede Anfrage außer `GET`/`HEAD` braucht den Header `X-CSRF-Token`. Der Wert kommt aus `POST /auth/login` bzw. `GET /auth/session`.
-- **Host-Check:** Erlaubt sind nur die konfigurierten Hosts (`127.0.0.1:8787`, `localhost:8787`, `10.66.0.1:8787`). Alles andere bekommt `421`.
+- **Host-Check:** Erlaubt sind nur die Listen-Adressen, `localhost:<port>` bei Loopback und Einträge aus `-allowed-hosts`. Alles andere bekommt `421 wrong_host`, auch statische Dateien.
+- **Bodies:** nur `Content-Type: application/json`, max. 64 KiB, unbekannte Felder → `400 invalid_json`.
 - **Fehlerformat** für alle 4xx/5xx:
   ```json
   { "error": { "code": "device_name_taken", "message": "Es gibt schon ein Gerät mit diesem Namen." } }
@@ -22,16 +23,28 @@ Basis: `/api`. Alles JSON (UTF-8), außer SSE und Backup-Download.
 
 | Methode | Pfad | Auth | Zweck |
 |---|---|---|---|
-| GET | `/health` ✓ | nein | `{status, version, wireguard}` für Monitoring und Widget |
-| GET | `/status` | ja | Server-Zustand: WireGuard, DNS, Forwarding, Port, Server-Public-Key, Geräte aktiv/gesamt, Rate ↑↓ |
+| GET | `/health` | nein | `{status, version, wireguard}` für Monitoring und Widget |
+| GET | `/status` | ja | siehe `Status` unten |
 | GET | `/events` | ja | SSE-Stream, siehe unten |
+
+```ts
+type Status = {
+  version: string;
+  wireguard: { up: boolean; interface: string; listenPort: number; publicKey?: string };
+  checks: { forwarding: 'ok' | 'fail' | 'unknown'; dns: 'ok' | 'fail' | 'unknown' };
+  devices: { active: number; total: number };   // inkl. manueller Peers
+  rxRate: number;                                // Summe aller Peers, Bytes/s
+  txRate: number;
+  endpointConfigured: boolean;                   // false → Geräte anlegen geht nicht
+};
+```
 
 ### Auth
 
 | Methode | Pfad | Body | Antwort |
 |---|---|---|---|
-| POST | `/auth/login` | `{password}` | `204` + Cookie, `{csrfToken}`; `429` bei Rate-Limit |
-| GET | `/auth/session` | – | `{csrfToken, expiresAt}` oder `401` |
+| POST | `/auth/login` | `{password}` | `200 {csrfToken, expiresAt}` + Cookie; `401` falsches Passwort; `429` + `Retry-After` bei Rate-Limit (5 Fehlversuche / 15 min pro IP, 30 global) |
+| GET | `/auth/session` | – | `{csrfToken, expiresAt}`; sonst `401 unauthorized` oder `409 no_admin` (noch kein Konto) |
 | POST | `/auth/logout` | – | `204` |
 | POST | `/auth/logout-all` | – | `204`, beendet alle Sessions |
 | PUT | `/auth/password` | `{current, new}` | `204`, beendet alle anderen Sessions |
@@ -88,7 +101,7 @@ Es gibt keinen eigenen Download-Endpunkt. Das Panel erzeugt die `.conf`-Datei au
 
 | Methode | Pfad | Body / Antwort |
 |---|---|---|
-| GET | `/settings` | `{endpoint, dns, ipv6Prefix, theme, mtu, version}` |
+| GET | `/settings` | `{endpoint, dns, mtu, theme, version, network: {ipv4, ipv6}}` |
 | PATCH | `/settings` | Teilmenge davon; geänderte DNS-Werte gelten nur für **neu** erzeugte Configs |
 | GET | `/backup` | `application/octet-stream`, konsistenter Snapshot per `VACUUM INTO` |
 
@@ -103,15 +116,17 @@ data: {"status": {...}, "devices": [Device, ...]}
 
 - Alle 2 s ein vollständiger Snapshot. Bei wenigen Geräten ist das einfacher und robuster als Diffs.
 - Alle 15 s ein Kommentar `: ping`, damit Proxies die Verbindung offen halten.
-- Bei Logout oder abgelaufener Session schließt der Server den Stream, der Client fällt auf `/auth/session` zurück.
+- Bei Logout oder abgelaufener Session sendet der Server `event: logout` und schließt den Stream.
+- Höchstens 8 gleichzeitige Streams, danach `503 too_many_streams`.
 
-## CLI (Phase 2)
+## CLI
 
 ```text
 schleuse serve                 Panel + API
-schleuse admin init            Admin-Konto anlegen (Passwort per Eingabe, nie als Argument)
-schleuse admin password        Passwort ändern
-schleuse devices               Geräteliste
+schleuse admin init            Admin-Konto anlegen (Passwort ohne Echo, nie als Argument;
+                               für Skripte: -password-stdin)
+schleuse admin password        Passwort neu setzen, beendet alle Sessions
+schleuse devices [-json]       Geräteliste (nur Datenbank, braucht kein WireGuard)
 schleuse backup <datei>        Snapshot schreiben
 schleuse restore <datei>       Snapshot einspielen (Dienst muss gestoppt sein)
 schleuse version

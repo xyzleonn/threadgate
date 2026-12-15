@@ -2,7 +2,7 @@
 
 Selbst gehosteter VPN auf WireGuard-Basis: ein gehärteter Server, ein ruhiges Web-Panel und ein Desktop-Widget.
 
-> **Stand: Phase 0 (Grundgerüst).** Noch nicht für den Einsatz gedacht. Installation, Betrieb und Fehlerbehebung folgen ab Phase 5.
+> **Stand: Phase 2 (Backend fertig, noch ohne Panel-Oberfläche).** Noch nicht für den Einsatz gedacht. Installation, Betrieb und Fehlerbehebung folgen ab Phase 5.
 
 ## Entwicklung
 
@@ -16,16 +16,19 @@ make build   # Linux-Binary mit eingebettetem Panel → bin/
 make help    # alle Befehle
 ```
 
-`make dev` braucht weder root noch WireGuard. Das Backend nutzt dann einen Mock mit einem Beispiel-Notfallgerät und simuliertem Traffic. Lokale Daten liegen in `.dev/` (nicht in Git, `make clean` löscht sie).
+`make dev` braucht weder root noch WireGuard. Das Backend nutzt dann einen Mock mit einem Beispiel-Notfallgerät und simuliertem Traffic. Login lokal: `schleuse-entwicklung` (D-16). Lokale Daten liegen in `.dev/` (nicht in Git, `make clean` löscht sie).
+
+Die API ist in [docs/api.md](docs/api.md) beschrieben, die CLI zeigt `schleuse help`.
 
 ## Aufbau
 
 ```text
 cmd/schleuse/      Start und CLI
 internal/api/      HTTP, SSE, Middleware
-internal/auth/     Login und Sessions          (Phase 2)
-internal/peers/    Geräte und IP-Vergabe       (Phase 2)
-internal/stats/    Traffic-Auswertung          (Phase 2)
+internal/auth/     Login und Sessions
+internal/peers/    Geräte, IP-Vergabe, Config, QR, Abgleich
+internal/stats/    Live-Raten und Traffic-Verlauf
+internal/syscheck/ Prüfung von Forwarding und DNS
 internal/store/    SQLite und Migrationen
 internal/wg/       WireGuard-Schnittstelle, Kernel und Mock
 internal/webui/    eingebettetes Frontend

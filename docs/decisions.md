@@ -65,3 +65,40 @@ Ziel 1 spricht von „sperren“, Abschnitt 7 von „pausieren“. Gemeint ist d
 
 Zufällig erzeugt nach RFC 4193 (`fd` + 40 Bit aus `secrets.token_bytes`, Subnetz-ID `0000`). Server: `fdd2:8840:f04b::1`, Geräte: `fdd2:8840:f04b::<host>`, z. B. `fdd2:8840:f04b::a` für Host 10. Wird in Phase 1 in `wg0.conf` und in Phase 2 als Standardwert für `settings.ipv6_prefix` verwendet.
 **Folge:** Für den Modus „Alles über den VPN“ braucht der Server NAT66 (Masquerade) in nftables, weil ULA-Adressen nicht ins Internet geroutet werden.
+
+## D-15 · 2026-12-15 · Argon2id mit 32 MiB, t=3, p=1
+
+Die Parameter liegen über dem OWASP-Minimum (19 MiB, t=2). Höchstens zwei Hash-Vorgänge laufen gleichzeitig, also maximal ~64 MiB kurzzeitig, was auf dem 1-GB-VPS unkritisch ist. Ein Login dauert dadurch etwa 50–100 ms. Die Parameter stehen in jedem Hash (PHC-Format), spätere Änderungen brechen alte Hashes nicht.
+**Folge:** Go gibt Speicher nicht sofort ans System zurück. Nach einem Login zeigte `ps` 49 MB RSS, ohne Login 15 MB. Für Phase 5 ist deshalb `GOMEMLIMIT=80MiB` in der systemd-Unit vorgesehen.
+
+## D-16 · 2026-12-15 · Dev-Passwort nur für `.dev/`
+
+`make dev` legt in der lokalen Wegwerf-Datenbank `.dev/schleuse.db` ein Admin-Konto mit `schleuse-entwicklung` an (änderbar über `SCHLEUSE_DEV_PASSWORD`). Das Panel lauscht dabei nur auf `127.0.0.1`. Auf dem Server gibt es **kein** Standardpasswort: Das Konto entsteht nur über `schleuse admin init`, die Eingabe läuft ohne Echo im Terminal.
+
+## D-17 · 2026-12-15 · Waisen-Regel im Abgleich
+
+Ein Peer, der nicht in der Datenbank steht, gilt als „Waise“ und wird entfernt, wenn er **keine** AllowedIPs hat oder eine IPv4 aus dem Schleuse-Bereich `.10–.254`. Waisen entstehen, wenn beim Neu-Einrichten oder Löschen der zweite Schritt fehlschlägt. Peers in `.2–.9` (Notfall-Gerät) fasst Schleuse nie an. Die Regel funktioniert nur, solange manuelle Peers in `.2–.9` bleiben. Das steht deshalb auch in der Betriebsdoku (Phase 5).
+
+## D-18 · 2026-12-15 · Config-Dateiname `schleuse.conf`
+
+Die WireGuard-Apps nehmen den Dateinamen als Tunnelnamen, unter Linux ist er auch der Interface-Name (max. 15 Zeichen). Auf jedem Gerät heißt der Tunnel deshalb einfach „schleuse“.
+
+## D-19 · 2026-12-15 · Traffic: alle 2 s messen, alle 10 s speichern
+
+Die Live-Raten kommen aus Messungen alle 2 s (nur im Speicher). Die Datenbank wird alle 10 s und beim Beenden geschrieben. Stürzt der Prozess ab, fehlen höchstens 10 s Traffic in der Statistik. Die Verbindungen selbst laufen weiter.
+
+## D-20 · 2026-12-15 · Tagesgrenzen in der Server-Zeitzone
+
+Die Ansichten 7 T und 30 T fassen Stunden nach Kalendertagen in `time.Local` des Servers zusammen. Debian-VPS stehen meist auf UTC. Deshalb setzt die systemd-Unit in Phase 5 `TZ=Europe/Berlin`.
+
+## D-21 · 2026-12-15 · Wiederherstellen nur per CLI, mit Sperre
+
+`schleuse serve` hält eine `flock`-Sperre auf `<db>.lock`. `schleuse restore` verweigert sich, solange sie besteht. Vor dem Einspielen prüft Restore das Backup (`integrity_check`, Schema-Version, Tabellen) und sichert die alte Datenbank als `<db>.before-restore-<zeit>`.
+
+## D-22 · 2026-12-15 · VPN-Netze sind Startparameter, keine Einstellung
+
+`-net4` und `-net6` stehen fest beim Start (Standard: `10.66.0.0/24`, `fdd2:8840:f04b::/64`). Sie müssen zu `wg0.conf` passen und dürfen sich nach dem ersten Gerät nicht mehr ändern. Deshalb lassen sie sich im Panel nicht bearbeiten.
+
+## D-23 · 2026-12-15 · QR-Code mit `rsc.io/qr`
+
+Die Bibliothek ist klein, hat keine Abhängigkeiten, ist BSD-lizenziert und seit Jahren stabil. Das SVG wird selbst erzeugt: ein einziger `<path>`, schwarz auf weiß, ohne Skripte oder Styles. Getestet wird mit einem unabhängigen Decoder (`gozxing`, nur in Tests), einmal auch am echten SVG, das macOS gerendert hat.
