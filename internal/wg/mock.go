@@ -2,6 +2,7 @@ package wg
 
 import (
 	"context"
+	"net/netip"
 	"slices"
 	"sync"
 	"time"
@@ -14,6 +15,25 @@ type Mock struct {
 	device Device
 	now    func() time.Time
 	closed bool
+	fail   []error // errors for the next mutating calls, in order
+}
+
+// FailNext makes the next mutating calls (UpsertPeer, RemovePeer) return
+// the given errors, one per call. For testing error paths.
+func (m *Mock) FailNext(errs ...error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.fail = append(m.fail, errs...)
+}
+
+// popFail must be called with m.mu held.
+func (m *Mock) popFail() error {
+	if len(m.fail) == 0 {
+		return nil
+	}
+	err := m.fail[0]
+	m.fail = m.fail[1:]
+	return err
 }
 
 // NewMock returns a mock interface with a fresh server key.
@@ -62,7 +82,19 @@ func (m *Mock) UpsertPeer(ctx context.Context, pc PeerConfig) error {
 	if m.closed {
 		return ErrDeviceNotFound
 	}
+	if err := m.popFail(); err != nil {
+		return err
+	}
 	allowed := slices.Clone(pc.AllowedIPs)
+	// Like the kernel: an allowed IP belongs to exactly one peer, so it
+	// moves from any other peer to this one.
+	for i := range m.device.Peers {
+		if m.device.Peers[i].PublicKey == pc.PublicKey {
+			continue
+		}
+		m.device.Peers[i].AllowedIPs = slices.DeleteFunc(m.device.Peers[i].AllowedIPs,
+			func(p netip.Prefix) bool { return slices.Contains(allowed, p) })
+	}
 	for i := range m.device.Peers {
 		if m.device.Peers[i].PublicKey == pc.PublicKey {
 			m.device.Peers[i].HasPresharedKey = pc.PresharedKey != Key{}
@@ -87,6 +119,9 @@ func (m *Mock) RemovePeer(ctx context.Context, publicKey Key) error {
 	defer m.mu.Unlock()
 	if m.closed {
 		return ErrDeviceNotFound
+	}
+	if err := m.popFail(); err != nil {
+		return err
 	}
 	m.device.Peers = slices.DeleteFunc(m.device.Peers, func(p Peer) bool {
 		return p.PublicKey == publicKey
