@@ -1,0 +1,29 @@
+# Secrets and state – never commit
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example
+*.key
+*.psk
+*.conf
+!deploy/**/*.conf.example
+wg*.conf
+
+# Local dev state
+/.dev/
+
+# Build output
+/bin/
+/internal/webui/static/app/
+/web/node_modules/
+/web/dist/
+/web/.svelte-kit/
+coverage/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
