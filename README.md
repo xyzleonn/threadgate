@@ -76,6 +76,9 @@ erreichbar. Nach einem Neustart des Servers startet alles von selbst.
 Wiederherstellen, Kopie auf den Mac und Entfernen: [docs/deploy.md](docs/deploy.md).
 Mac-App: [docs/widget.md](docs/widget.md).
 
+**Panel auf dem iPhone:** VPN einschalten, `http://10.66.0.1:8787` in Safari öffnen, anmelden und über
+**Teilen → Zum Home-Bildschirm** ablegen. Es startet dann mit eigenem Icon im Vollbild.
+
 ## Fehlerbehebung
 
 | Symptom | Prüfen |

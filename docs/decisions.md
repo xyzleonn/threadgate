@@ -255,3 +255,7 @@ Web-Panel bleibt für den Browser unverändert; Änderungen an den Server-Seiten
 Das Repo heißt `xyzleonn/threadgate`, ist öffentlich und steht unter MIT-Lizenz. Vorher wurde die
 Historie nach Schlüsseln, Passwörtern und der Server-Adresse durchsucht. Neue Commits dürfen nichts
 davon enthalten, auch nicht in Bildern. Ersetzt die Angabe zum privaten Repo weiter oben.
+
+## Panel auf dem iPhone: Home-Bildschirm statt App oder Domain
+
+Das Panel lässt sich in Safari als Web-App ablegen (Icon, Name, Vollbild). Eine Domain mit HTTPS ist dafür nicht nötig: Der Weg ist durch WireGuard verschlüsselt, und Offline-Betrieb per Service Worker bringt nichts, weil das Panel ohnehin den Tunnel braucht.

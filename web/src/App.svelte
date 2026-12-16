@@ -110,7 +110,7 @@
     margin: 0 auto;
   }
   main {
-    padding: var(--space-6) var(--space-4) 128px;
+    padding: var(--space-6) var(--space-4) calc(128px + env(safe-area-inset-bottom));
     outline: none;
     view-transition-name: page;
   }
@@ -162,7 +162,7 @@
   }
   .toasts {
     position: fixed;
-    bottom: 104px;
+    bottom: calc(104px + env(safe-area-inset-bottom));
     left: 50%;
     z-index: 3;
     translate: -50% 0;

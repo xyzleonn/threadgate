@@ -192,3 +192,25 @@ for (const colorScheme of ['light', 'dark'] as const) {
     );
   });
 }
+
+test('can be added to the iPhone home screen', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute(
+    'content',
+    'yes',
+  );
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    'content',
+    /viewport-fit=cover/,
+  );
+  const touch = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
+  const manifest = await page.locator('link[rel="manifest"]').getAttribute('href');
+  const response = await request.get(manifest!);
+  expect(response.headers()['content-type']).toContain('application/json');
+  const { name, display, icons } = await response.json();
+  expect({ name, display }).toEqual({ name: 'Threadgate', display: 'standalone' });
+  for (const src of [touch!, ...icons.map((icon: { src: string }) => icon.src)]) {
+    const icon = await request.get(src);
+    expect(icon.headers()['content-type'], src).toBe('image/png');
+  }
+});
