@@ -172,7 +172,7 @@ struct OverviewView: View {
             HStack {
                 Text("Deine Geräte").font(.headline).foregroundStyle(Theme.text)
                 Spacer()
-                Button("Verwalten", action: manageDevices).buttonStyle(.glass)
+                Button("Verwalten", action: manageDevices).buttonStyle(SoftButton())
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
@@ -274,7 +274,7 @@ struct DeviceRow: View {
             if let edit {
                 Button("Aktionen für \(device.name)", systemImage: "ellipsis", action: edit)
                     .labelStyle(.iconOnly)
-                    .buttonStyle(.glass)
+                    .buttonStyle(SoftButton())
                     .controlSize(.large)
                     .help("Bearbeiten, pausieren, neu einrichten, löschen")
                     .frame(width: 36)

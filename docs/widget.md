@@ -42,7 +42,11 @@ zum Server selbst, für DHCP und ins Heimnetz (ohne DNS). Bricht der Tunnel ab, 
 die Sperre bestätigt sein, sofern du sie eingeschaltet hast. Beim manuellen Trennen in der App
 oder mit ⌃⌥V öffnet sie sich erst, wenn macOS die Trennung bestätigt. Nach einem Neustart ist sie aus, bis wieder verbunden wird.
 
-Beim Beenden mit aktiver oder unklarer Sperre hast du drei Möglichkeiten. Mit **Sperre behalten**
+**⌘Q** und „Beenden“ im Dock schließen nur das Fenster, Threadgate läuft in der Menüleiste weiter.
+Ganz beendest du die App im Menü mit **Ganz beenden**. Abmelden, Neustart und Ausschalten beenden
+sie wie gewohnt.
+
+Beim ganzen Beenden mit aktiver oder unklarer Sperre hast du drei Möglichkeiten. Mit **Sperre behalten**
 bleibt die Firewall unverändert. **Sperre aufheben** beendet die App erst, wenn das Aufheben bestätigt
 ist. Mit **Abbrechen** bleibst du in der App. Das gilt für reguläres Beenden.
 

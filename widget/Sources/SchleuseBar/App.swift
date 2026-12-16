@@ -61,6 +61,13 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
     }
 
     private let monitor = NWPathMonitor()
+    private static var quitRequested = false
+
+    /// The only way out: ⌘Q and the Dock leave the app in the menu bar.
+    static func quit() {
+        quitRequested = true
+        NSApp.terminate(nil)
+    }
 
     @objc private func sleeping() { Model.shared.networkChanged(sleeping: true) }
     @objc private func waking() { Model.shared.networkChanged(sleeping: false) }
@@ -89,6 +96,15 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Logout, restart and shutdown say why they quit; never hold those up.
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let system = event?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) != nil
+        guard Self.quitRequested || system else {
+            // A sheet may hold a device key that is shown only once: keep it.
+            let window = sender.windows.first { $0.identifier?.rawValue == "main" }
+            if window?.attachedSheet == nil { window?.close() }
+            return .terminateCancel
+        }
         let model = Model.shared
         guard model.killInstalled || model.killActive else { return .terminateNow }
         guard !model.quitting else { return .terminateLater }
@@ -122,7 +138,10 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
             default:
                 quit = false
             }
-            if !quit { model.quitting = false }
+            if !quit {
+                model.quitting = false
+                Self.quitRequested = false
+            }
             sender.reply(toApplicationShouldTerminate: quit)
         }
         return .terminateLater

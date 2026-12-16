@@ -22,7 +22,7 @@ struct PanelView: View {
                         .font(.callout).foregroundStyle(Theme.danger)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
-                    Button("Aufheben", action: model.liftBlock).buttonStyle(.glass).disabled(model.busy)
+                    Button("Aufheben", action: model.liftBlock).buttonStyle(SoftButton()).disabled(model.busy)
                 }
             }
             if model.phase != .missing {
@@ -51,9 +51,9 @@ struct PanelView: View {
                 }
                 .keyboardShortcut("o")
                 Button {
-                    NSApp.terminate(nil)
+                    Delegate.quit()
                 } label: {
-                    MenuLabel(title: "Beenden", icon: "power", shortcut: "⌘Q")
+                    MenuLabel(title: "Ganz beenden", icon: "power", shortcut: "⌘Q")
                 }
                 .keyboardShortcut("q")
             }

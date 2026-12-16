@@ -77,6 +77,26 @@ struct ControlFeedback: ButtonStyle {
     }
 }
 
+/// Secondary actions: the tinted capsule of the selected tab, so that they
+/// do not compete with the one prominent button of a screen.
+struct SoftButton: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(.medium))
+            .foregroundStyle(Theme.accentText)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 30)
+            .background(Theme.accent.opacity(configuration.isPressed ? 0.22 : 0.14), in: Capsule())
+            .contentShape(Capsule())
+            .opacity(enabled ? 1 : 0.48)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
+    }
+}
+
 struct RowIcon: View {
     let name: String
     var color = Theme.accentText

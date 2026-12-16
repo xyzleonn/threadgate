@@ -83,7 +83,7 @@ struct ConnectionView: View {
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
-            Button("Sperre aufheben", action: model.liftBlock).buttonStyle(.glass).disabled(model.busy)
+            Button("Sperre aufheben", action: model.liftBlock).buttonStyle(SoftButton()).disabled(model.busy)
         }
         .padding(16)
         .card()

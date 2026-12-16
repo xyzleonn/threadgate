@@ -31,7 +31,7 @@ struct DiagnosticsView: View {
             if inMenu {
                 button.buttonStyle(MenuRow())
             } else {
-                button.buttonStyle(.glass)
+                button.buttonStyle(SoftButton())
             }
         }
         .font(.callout)

@@ -50,7 +50,7 @@ struct DevicesView: View {
                 }
                 if panel.status?.endpointConfigured == false {
                     note("Die Server-Adresse fehlt", "Trag sie in den Server-Einstellungen ein, dann kannst du Geräte hinzufügen.") {
-                        Button("Zu den Einstellungen", action: openServerSettings).buttonStyle(.glass)
+                        Button("Zu den Einstellungen", action: openServerSettings).buttonStyle(SoftButton())
                     }
                 }
                 if !panel.live {
