@@ -1,4 +1,16 @@
-# Threadgate
+<p align="center">
+  <img src="docs/img/banner.png" width="100%" alt="Threadgate: dein eigener VPN mit WireGuard-Server, Web-Panel und nativer Mac-App">
+</p>
+
+<p align="center"><strong><a href="#neu-aufsetzen">Selbst aufsetzen ↓</a></strong></p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Swift-0e1521?style=flat-square&logo=swift&logoColor=white" alt="Swift">
+  <img src="https://img.shields.io/badge/Go-0e1521?style=flat-square&logo=go&logoColor=white" alt="Go">
+  <img src="https://img.shields.io/badge/Svelte-0e1521?style=flat-square&logo=svelte&logoColor=white" alt="Svelte">
+  <img src="https://img.shields.io/badge/WireGuard-0e1521?style=flat-square&logo=wireguard&logoColor=white" alt="WireGuard">
+  <img src="https://img.shields.io/badge/Debian-0e1521?style=flat-square&logo=debian&logoColor=white" alt="Debian">
+</p>
 
 Ein eigener VPN auf WireGuard-Basis: ein gehärteter Server, ein Web-Panel und eine native App für den
 Mac. Für eine Person, auf einem kleinen eigenen Server. Im Code und auf dem Server heißt das Projekt

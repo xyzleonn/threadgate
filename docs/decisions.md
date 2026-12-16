@@ -252,6 +252,6 @@ Web-Panel bleibt für den Browser unverändert; Änderungen an den Server-Seiten
 
 ## D-46 · 2026-12-16 · Öffentliches Repo unter MIT-Lizenz
 
-Das Repo heißt `xyzleonn/threadgatevpn`, ist öffentlich und steht unter MIT-Lizenz. Vorher wurde die
+Das Repo heißt `xyzleonn/threadgate`, ist öffentlich und steht unter MIT-Lizenz. Vorher wurde die
 Historie nach Schlüsseln, Passwörtern und der Server-Adresse durchsucht. Neue Commits dürfen nichts
 davon enthalten, auch nicht in Bildern. Ersetzt die Angabe zum privaten Repo weiter oben.
