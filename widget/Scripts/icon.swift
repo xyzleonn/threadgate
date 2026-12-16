@@ -18,14 +18,23 @@ func draw(_ pixels: Int) -> Data {
         ending: NSColor(srgbRed: 0.12, green: 0.34, blue: 0.82, alpha: 1)
     )!.draw(in: NSBezierPath(roundedRect: tile, xRadius: tile.width * 0.225, yRadius: tile.width * 0.225), angle: -90)
 
-    let config = NSImage.SymbolConfiguration(pointSize: size * 0.42, weight: .semibold)
-        .applying(.init(paletteColors: [.white]))
-    if let symbol = NSImage(systemSymbolName: "lock.shield.fill", accessibilityDescription: nil)?
-        .withSymbolConfiguration(config)
-    {
-        let s = symbol.size
-        symbol.draw(in: NSRect(x: (size - s.width) / 2, y: (size - s.height) / 2, width: s.width, height: s.height))
-    }
+    // The mark: a square gate with one thread running through it.
+    NSColor.white.setStroke()
+    let gate = NSBezierPath(
+        roundedRect: NSRect(x: size * 0.31, y: size * 0.27, width: size * 0.38, height: size * 0.46),
+        xRadius: size * 0.09, yRadius: size * 0.09)
+    gate.lineWidth = max(size * 0.058, 1.5)
+    gate.stroke()
+
+    let thread = NSBezierPath()
+    thread.move(to: NSPoint(x: size * 0.17, y: size * 0.43))
+    thread.curve(
+        to: NSPoint(x: size * 0.83, y: size * 0.57),
+        controlPoint1: NSPoint(x: size * 0.46, y: size * 0.37),
+        controlPoint2: NSPoint(x: size * 0.54, y: size * 0.63))
+    thread.lineWidth = max(size * 0.028, 1)
+    thread.lineCapStyle = .round
+    thread.stroke()
     NSGraphicsContext.restoreGraphicsState()
     return bitmap.representation(using: .png, properties: [:])!
 }

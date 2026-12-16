@@ -4,8 +4,8 @@
 <dict>
   <key>CFBundleIdentifier</key><string>local.schleuse.bar</string>
   <key>CFBundleDisplayName</key><string>Threadgate</string>
-  <key>CFBundleName</key><string>Schleuse</string>
-  <key>CFBundleExecutable</key><string>Schleuse</string>
+  <key>CFBundleName</key><string>Threadgate</string>
+  <key>CFBundleExecutable</key><string>Threadgate</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.2.0</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>

@@ -63,10 +63,9 @@ struct MainWindow: View {
     /// The traffic lights are native; this is the other end of the title bar.
     private var brand: some View {
         HStack(spacing: 8) {
-            Image(systemName: "lock.shield.fill")
-                .foregroundStyle(.white)
-                .frame(width: 26, height: 26)
-                .background(Theme.accent, in: .rect(cornerRadius: 7))
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 32, height: 32)
                 .accessibilityHidden(true)
             Text("Threadgate").font(.headline).foregroundStyle(Theme.text)
         }
