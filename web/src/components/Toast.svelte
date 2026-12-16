@@ -4,7 +4,7 @@
   let { message }: { message: string } = $props();
 </script>
 
-<div class="toast" role="status"><Icon name="check" />{message}</div>
+<div class="toast"><Icon name="check" />{message}</div>
 
 <style>
   .toast {

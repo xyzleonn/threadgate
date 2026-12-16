@@ -1,46 +1,95 @@
 # Schleuse
 
-Selbst gehosteter VPN auf WireGuard-Basis: ein gehärteter Server, ein ruhiges Web-Panel und ein Desktop-Widget.
+Ein eigener VPN auf WireGuard-Basis: ein gehärteter Server, ein ruhiges Web-Panel und eine
+Menüleisten-App für den Mac. Für eine Person, auf einem kleinen eigenen Server.
 
-> **Stand: Phase 2 (Backend fertig, noch ohne Panel-Oberfläche).** Noch nicht für den Einsatz gedacht. Installation, Betrieb und Fehlerbehebung folgen ab Phase 5.
+![Übersicht am Desktop](docs/img/desktop.png)
+
+<img src="docs/img/phone.png" width="300" alt="Übersicht am Handy">
+
+Die Bilder zeigen Beispieldaten.
+
+## Was es kann
+
+- Gerät anlegen und per QR-Code mit der WireGuard-App verbinden
+- aktive Geräte und Traffic live sehen, Verlauf über 24 Stunden, 7 und 30 Tage
+- Geräte pausieren, neu einrichten oder löschen
+- tägliches Backup, Updates mit automatischem Zurückrollen
+- VPN am Mac über die Menüleiste oder **⌃⌥V** schalten
+
+## Neu aufsetzen
+
+Du brauchst einen Server mit Debian 13, fester IPv4 und IPv6 und root-Zugang per SSH-Key, dazu am Mac
+Go ≥ 1.27, Node ≥ 24 und GNU Make. In `~/.ssh/config` heißt der Server `schleuse`.
+
+1. **Server einrichten** (SSH, WireGuard, Firewall, DNS, automatische Updates): Schritte 1 bis 6 in
+   [docs/server-setup.md](docs/server-setup.md). Die Vorlagen nehmen `eth0` und die Netze
+   `10.66.0.0/24` und `fdd2:8840:f04b::/64` an.
+2. **Schleuse installieren**, auf dem Mac im Ordner `schleuse/`:
+
+       (cd web && npm ci)
+       ./deploy/deploy.sh --dry-run --endpoint <SERVER_IPV4>:51820
+       ./deploy/deploy.sh --endpoint <SERVER_IPV4>:51820
+
+3. **Admin-Konto anlegen**, mit einem Passwort ab 12 Zeichen:
+
+       ssh -t schleuse 'runuser -u schleuse -- schleuse admin init'
+
+4. **Erstes Gerät anlegen.** Noch ist kein Gerät im VPN, also gehst du durch SSH:
+
+       ssh -L 8787:127.0.0.1:8787 schleuse
+
+   Öffne <http://127.0.0.1:8787>, füge ein Gerät hinzu und scanne den QR-Code. Am Rechner lädst du
+   stattdessen die Datei und importierst sie in die WireGuard-App.
+
+Danach erreichst du das Panel mit verbundenem VPN unter <http://10.66.0.1:8787>. Von außen ist es nicht
+erreichbar. Nach einem Neustart des Servers startet alles von selbst.
+
+## Betrieb
+
+| Aufgabe | Befehl |
+|---|---|
+| Aktualisieren | `./deploy/deploy.sh` |
+| Sofort sichern | `ssh schleuse systemctl start schleuse-backup` |
+| Backup prüfen | `ssh schleuse /usr/local/lib/schleuse/restore-test.sh` |
+| Passwort vergessen | `ssh -t schleuse 'runuser -u schleuse -- schleuse admin password'` |
+| Logs | `ssh schleuse journalctl -u schleuse -n 50` |
+
+Wiederherstellen, Kopie auf den Mac und Entfernen: [docs/deploy.md](docs/deploy.md).
+Menüleisten-App: [docs/widget.md](docs/widget.md).
+
+## Fehlerbehebung
+
+| Symptom | Prüfen |
+|---|---|
+| Panel lädt nicht | Ist der VPN verbunden? `ssh schleuse systemctl status schleuse` |
+| „WireGuard antwortet nicht“ | `systemctl status wg-quick@wg0` |
+| Verbunden, aber keine Seiten | `systemctl status unbound`, `dig @10.66.0.1 debian.org` |
+| Kein Handshake | UDP 51820 offen? Endpunkt in den Einstellungen richtig? Uhrzeit am Gerät richtig? |
+| Manche Seiten hängen | In den Einstellungen MTU 1380 setzen und das Gerät neu einrichten |
+| Aus dem Netz ausgesperrt | netcup-Konsole (SCP), dort `nft flush ruleset` und die Regeln prüfen |
+
+## Grenzen
+
+- **Keine Anonymität.** Der Server läuft auf deinen Namen; Webseiten sehen seine Adresse.
+- Das Panel spricht HTTP. Verschlüsselt ist der Weg durch den Tunnel, nicht die Seite selbst.
+- Kein Kill Switch: Ohne Tunnel geht Traffic den normalen Weg.
+- Ein Server, ein Admin. Die Anmeldesperre liegt im Speicher und beginnt nach einem Neustart neu.
+- Die Netze und `eth0` sind in Vorlagen und Service fest eingetragen.
+- Die Mac-App zählt die Dauer erst, seit sie den Tunnel sieht, und ist nur ad-hoc signiert.
+
+Was Schleuse schützt und was nicht: [docs/threat-model.md](docs/threat-model.md).
 
 ## Entwicklung
 
-**Voraussetzungen:** Go ≥ 1.27, Node ≥ 24, `golangci-lint` 2.x, GNU Make.
+Zusätzlich `golangci-lint` 2.x.
 
 ```sh
-make dev     # Backend (WireGuard simuliert) + Panel mit Hot Reload
-             # → http://127.0.0.1:5173
-make check   # Format, Lint, Typen, Tests, Build: alles muss grün sein
-make build   # Linux-Binary mit eingebettetem Panel → bin/
-make help    # alle Befehle
+make dev              # Backend mit simuliertem WireGuard + Panel → http://127.0.0.1:5173
+make check            # Format, Lint, Typen, Tests, Build, Installationstest
+cd web && npm run e2e # End-to-End-Tests (Chromium und WebKit)
+./widget/build.sh     # Mac-App testen und bauen
 ```
 
-`make dev` braucht weder root noch WireGuard. Das Backend nutzt dann eine Attrappe ohne Geräte; mit `serve -mock -demo` gibt es ein Beispielgerät und simulierten Traffic. Login lokal: `schleuse-entwicklung` (D-16). Lokale Daten liegen in `.dev/` (nicht in Git, `make clean` löscht sie).
-
-Die API ist in [docs/api.md](docs/api.md) beschrieben, die CLI zeigt `schleuse help`.
-
-## Aufbau
-
-```text
-cmd/schleuse/      Start und CLI
-internal/api/      HTTP, SSE, Middleware
-internal/auth/     Login und Sessions
-internal/peers/    Geräte, IP-Vergabe, Config, QR, Abgleich
-internal/stats/    Live-Raten und Traffic-Verlauf
-internal/syscheck/ Prüfung von Forwarding und DNS
-internal/store/    SQLite und Migrationen
-internal/wg/       WireGuard-Schnittstelle, Kernel und Mock
-internal/webui/    eingebettetes Frontend
-web/               Svelte-Frontend
-desktop/           DMS-/Quickshell-Widget      (Phase 6)
-deploy/            systemd, nftables, Unbound  (Phase 1/5)
-docs/              Entscheidungen, API, Datenmodell, Bedrohungsmodell
-```
-
-## Doku
-
-- [Entscheidungen](docs/decisions.md)
-- [API](docs/api.md)
-- [Datenmodell](docs/data-model.md)
-- [Bedrohungsmodell](docs/threat-model.md)
+Login lokal: `schleuse-entwicklung` (D-16). `serve -mock -demo` zeigt ein Beispielgerät mit Traffic.
+Außerdem: [API](docs/api.md), [Datenmodell](docs/data-model.md), [Entscheidungen](docs/decisions.md).

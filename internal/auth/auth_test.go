@@ -5,6 +5,8 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -202,5 +204,55 @@ func TestSetPasswordAndLogoutAll(t *testing.T) {
 	_ = s.LogoutAll(ctx)
 	if _, err := s.Validate(ctx, b.Token); !errors.Is(err, ErrNoSession) {
 		t.Error("logout-all left a session")
+	}
+}
+
+// Attempts that run at the same time must count against the limit too.
+func TestRateLimitHoldsForParallelAttempts(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t)
+	_ = s.CreateAdmin(ctx, goodPW)
+
+	var checked atomic.Int32
+	var wg sync.WaitGroup
+	for range 3 * limitPerClient {
+		wg.Go(func() {
+			if _, err := s.Login(ctx, "falsch-falsch-falsch", "evil"); errors.Is(err, ErrInvalidPassword) {
+				checked.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	if n := checked.Load(); n > limitPerClient {
+		t.Fatalf("%d passwords were checked, limit is %d", n, limitPerClient)
+	}
+}
+
+// Changing the password must not be a way to guess it without limit.
+func TestRateLimitOnPasswordChange(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t)
+	_ = s.CreateAdmin(ctx, goodPW)
+
+	var err error
+	for range limitPerClient + 1 {
+		err = s.ChangePassword(ctx, Session{}, "falsch-falsch-falsch", "ein-neues-passwort")
+	}
+	var rl *RateLimitedError
+	if !errors.As(err, &rl) {
+		t.Fatalf("want rate limit, got %v", err)
+	}
+}
+
+// Successful logins must not use up the global budget.
+func TestSuccessfulLoginsAreNotCounted(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t)
+	_ = s.CreateAdmin(ctx, goodPW)
+
+	for i := range limitGlobal + 1 {
+		if _, err := s.Login(ctx, goodPW, "me"); err != nil {
+			t.Fatalf("login %d: %v", i, err)
+		}
 	}
 }

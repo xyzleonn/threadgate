@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -173,6 +174,8 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		fe *peers.FieldError
 	)
 	switch {
+	case errors.Is(err, context.Canceled) && r.Context().Err() != nil:
+		return // the browser went away; nobody is left to answer
 	case errors.As(err, &br):
 		writeError(w, http.StatusBadRequest, br.code, br.msg)
 	case errors.As(err, &rl):

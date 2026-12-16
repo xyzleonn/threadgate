@@ -26,6 +26,9 @@ const (
 	limitWindow    = 15 * time.Minute
 	limitPerClient = 5
 	limitGlobal    = 30
+	// passwordChange is the limiter key for changing the password; it is
+	// not an IP address, so it cannot collide with a client.
+	passwordChange = "password-change"
 )
 
 // Errors returned to the API layer.
@@ -148,6 +151,11 @@ func (s *Service) ChangePassword(ctx context.Context, current Session, oldPw, ne
 	if err != nil {
 		return err
 	}
+	// The old password is guessable with a stolen session, so limit it too.
+	now := s.now()
+	if ok, wait := s.limit.take(passwordChange, now); !ok {
+		return &RateLimitedError{RetryAfter: wait.Round(time.Second)}
+	}
 	ok, err := s.verify(ctx, encoded, oldPw)
 	if err != nil {
 		return err
@@ -155,6 +163,7 @@ func (s *Service) ChangePassword(ctx context.Context, current Session, oldPw, ne
 	if !ok {
 		return ErrInvalidPassword
 	}
+	s.limit.succeed(passwordChange, now)
 	if err := CheckPasswordPolicy(newPw); err != nil {
 		return err
 	}
@@ -174,7 +183,7 @@ func (s *Service) ChangePassword(ctx context.Context, current Session, oldPw, ne
 // caller for rate limiting (the remote IP).
 func (s *Service) Login(ctx context.Context, pw, client string) (Session, error) {
 	now := s.now()
-	if ok, wait := s.limit.allow(client, now); !ok {
+	if ok, wait := s.limit.take(client, now); !ok {
 		return Session{}, &RateLimitedError{RetryAfter: wait.Round(time.Second)}
 	}
 	encoded, err := store.AdminPasswordHash(ctx, s.st.DB)
@@ -189,10 +198,9 @@ func (s *Service) Login(ctx context.Context, pw, client string) (Session, error)
 		return Session{}, err
 	}
 	if !ok {
-		s.limit.fail(client, now)
 		return Session{}, ErrInvalidPassword
 	}
-	s.limit.succeed(client)
+	s.limit.succeed(client, now)
 
 	token, err := randomToken()
 	if err != nil {

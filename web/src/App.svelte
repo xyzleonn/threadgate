@@ -88,7 +88,8 @@
   <Palette />
 {/if}
 
-<div class="toasts">
+<!-- The live region stays in the page, so messages are announced. -->
+<div class="toasts" role="status">
   {#if app.toast}<Toast message={app.toast} />{/if}
 </div>
 
