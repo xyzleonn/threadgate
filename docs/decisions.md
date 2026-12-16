@@ -184,3 +184,7 @@ bauen. Zwei rein lesende Zugriffe sind neu: `/api/health` durch den Tunnel und d
 festen Befehlen und `NOPASSWD` in sudoers. Eine Network Extension mit `includeAllNetworks` bräuchte einen
 bezahlten Entwickler-Account. Nach Neustart aus (Notausgang), Heimnetz offen außer DNS, manuelles Trennen
 hebt die Sperre auf.
+
+Getestet am 2026-12-16 auf macOS 27.3: Mit Sperre kommt am Tunnel vorbei nichts raus (IPv4, IPv6, DNS zum
+Router), auch nach Abbruch des Tunnels; Neuverbinden klappt; Trennen in der App hebt die Sperre auf. Nicht
+getestet: Ruhezustand, WLAN-Wechsel und Neustart mit aktiver Sperre.
