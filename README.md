@@ -68,6 +68,7 @@ erreichbar. Nach einem Neustart des Servers startet alles von selbst.
 | Aufgabe | Befehl |
 |---|---|
 | Aktualisieren | `./deploy/deploy.sh` |
+| Tracker-Blocker ein oder aktualisieren | `./deploy/blocklist.sh` (aus: `--remove`) |
 | Sofort sichern | `ssh schleuse systemctl start schleuse-backup` |
 | Backup prüfen | `ssh schleuse /usr/local/lib/schleuse/restore-test.sh` |
 | Passwort vergessen | `ssh -t schleuse 'runuser -u schleuse -- schleuse admin password'` |
@@ -78,6 +79,12 @@ Mac-App: [docs/widget.md](docs/widget.md).
 
 **Panel auf dem iPhone:** VPN einschalten, `http://10.66.0.1:8787` in Safari öffnen, anmelden und über
 **Teilen → Zum Home-Bildschirm** ablegen. Es startet dann mit eigenem Icon im Vollbild.
+
+**Tracker- und Malware-Blocker:** `./deploy/blocklist.sh` lässt Unbound Werbe-, Tracking- und
+Malware-Domains sperren, mit den Listen von uBlock Origin, täglich neu. Übernommen werden nur Regeln,
+die eine ganze Domain sperren: Werbung auf derselben Domain wie die Seite bleibt. Blockt er zu viel,
+trag die Domain auf dem Server in `/etc/schleuse/dns-allow.txt` ein und führe das Skript erneut aus.
+Apps und Browser mit eigenem verschlüsselten DNS gehen am Blocker vorbei.
 
 ## Fehlerbehebung
 

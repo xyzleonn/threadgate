@@ -49,6 +49,7 @@ localhost ──> Panel (SSH-Tunnel für den ersten Zugriff)
 | T13 | DNS-Leak | Unbound nur auf `10.66.0.1`; Client-Config setzt `DNS = 10.66.0.1`; Leak-Test auf echten Geräten | 1 |
 | T14 | IPv6-Leak | Modus „Alles“ routet `::/0` durch den Tunnel, auch wenn der Server kein IPv6 hätte | 1 |
 | T15 | Backup gerät in falsche Hände | Hinweis in der UI; Datei mit restriktivem Namen, keine Server-Kopie im Web-Root | 2 ✓ |
+| T17 | Fremde Blocklisten (Tracker-Blocker) | nur Domainnamen gelangen in die Unbound-Datei; eine Liste kann sperren, aber nicht umleiten; Abbruch bei fehlgeschlagenem oder winzigem Download; Ausnahmeliste und `--remove` | ✓ Skripttest |
 | T16 | Lücke in Abhängigkeiten | wenige Abhängigkeiten, `govulncheck` und `npm audit` | 7 |
 
 ## Bewusst nicht abgedeckt

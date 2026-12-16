@@ -13,6 +13,9 @@ struct DiagnosticsView: View {
         let route: Bool?
         let latency: Int?
         let firewall: Bool?
+        let dns: LeakResult
+        let ipv6: LeakResult
+        let blocker: Bool?
         let date = Date()
     }
 
@@ -26,6 +29,9 @@ struct DiagnosticsView: View {
                 row("Tunnel laut macOS", tunnelLabel(result.tunnel))
                 row("Pfad zum Panel", result.route.map { $0 ? "Über VPN" : "Unbestätigt" } ?? "Nicht geprüft")
                 row("Antwort vom Server", responseLabel(result))
+                row("DNS", leakLabel(result.dns))
+                row("IPv6", leakLabel(result.ipv6))
+                row("Tracker-Blocker", result.blocker.map { $0 ? "Aktiv" : "Nicht aktiv" } ?? "Nicht geprüft")
                 row("Kill Switch", firewallLabel(result))
             }
             if inMenu {
@@ -40,15 +46,21 @@ struct DiagnosticsView: View {
             guard checking else { return }
             defer { checking = false }
             let vpn = SystemVPN(name: model.name)
-            let (state, route) = await Task.detached {
+            let (state, route, dns, ipv6, blocker) = await Task.detached {
                 let (state, sample) = vpn.snapshot()
-                return (state, state == .connected ? sample?.routesToPanel ?? false : nil)
+                let connected = state == .connected
+                let dns = connected ? checkDNS() : .unknown
+                // Without its own resolver the answer would say nothing.
+                return (state, connected ? sample?.routesToPanel ?? false : nil,
+                        dns, connected ? checkIPv6(tunnel: sample?.interface) : .unknown,
+                        dns == .throughTunnel ? blockerAnswers() : nil)
             }.value
             guard !Task.isCancelled else { return }
             let latency = route == true ? await probeServer() : nil
             let firewall = model.killInstalled ? await model.firewall.active() : nil
             guard !Task.isCancelled else { return }
-            result = Report(tunnel: state, route: route, latency: latency, firewall: firewall)
+            result = Report(tunnel: state, route: route, latency: latency, firewall: firewall,
+                            dns: dns, ipv6: ipv6, blocker: blocker)
         }
     }
 
@@ -85,6 +97,15 @@ struct DiagnosticsView: View {
         case .connecting: "Wird verbunden"
         case .disconnecting: "Wird getrennt"
         case .missing: "Nicht gefunden"
+        }
+    }
+
+    private func leakLabel(_ result: LeakResult) -> String {
+        switch result {
+        case .throughTunnel: "Über VPN"
+        case .outside: "Am VPN vorbei"
+        case .noRoute: "Kein Weg nach außen"
+        case .unknown: "Nicht geprüft"
         }
     }
 

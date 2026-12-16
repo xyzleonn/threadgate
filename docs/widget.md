@@ -71,7 +71,9 @@ Nach dem Aufwachen oder einem Netzwechsel prüft Threadgate neu. Das Schloss zei
 Verbindung erst wieder, wenn der Server antwortet. Unter **Einstellungen** kannst du VPN-Meldungen
 und den Verbindungston einschalten. Die Entwarnung folgt auf eine gemeldete Unterbrechung.
 
-Mit **Verbindung prüfen** im Fenster oder Menü siehst du die einzelnen Prüfergebnisse. Unter
+Mit **Verbindung prüfen** im Fenster oder Menü siehst du die einzelnen Prüfergebnisse. Dazu gehören ein
+Leak-Test (fragt macOS den DNS-Server im Tunnel, geht IPv6 durch den Tunnel) und ob der
+Tracker-Blocker antwortet. Kein fremder Dienst wird dafür gefragt. Unter
 **Verbindungsverlauf** findest du die letzten Ereignisse seit dem Start der App. Der Verlauf wird
 beim Beenden verworfen. In den Einstellungen wählst du auch, ob die Menüleiste die Latenz oder die
 gesamte Datenrate anzeigen soll und ob der Glasfaden im Menü aufleuchtet.

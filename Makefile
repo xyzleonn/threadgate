@@ -15,6 +15,7 @@ check: check-go check-web check-deploy ## Alle Checks: Format, Lint, Typen, Test
 
 check-deploy:
 	./deploy/test-install.sh
+	./deploy/test-blocklist.sh
 
 check-go:
 	@test -z "$$(gofmt -l cmd internal)" || { gofmt -l cmd internal; echo "gofmt: Dateien oben formatieren (make fmt)"; exit 1; }

@@ -259,3 +259,7 @@ davon enthalten, auch nicht in Bildern. Ersetzt die Angabe zum privaten Repo wei
 ## Panel auf dem iPhone: Home-Bildschirm statt App oder Domain
 
 Das Panel lässt sich in Safari als Web-App ablegen (Icon, Name, Vollbild). Eine Domain mit HTTPS ist dafür nicht nötig: Der Weg ist durch WireGuard verschlüsselt, und Offline-Betrieb per Service Worker bringt nichts, weil das Panel ohnehin den Tunnel braucht.
+
+## Tracker-Blocker mit den Listen von uBlock Origin
+
+Unbound sperrt Domains aus uBlock filters (inkl. Badware und Privacy), EasyList, EasyPrivacy, Peter Lowe's und URLhaus (Hosts-Variante). Übernommen werden nur Regeln, die eine ganze Domain sperren; `$third-party`-Regeln nicht, weil DNS das nicht unterscheiden kann. Shell-Skript statt Teil des Go-Dienstes: läuft als eigener Timer und lässt sich einzeln entfernen. `curl` kommt auf dem Server dazu. Die Listen werden zur Laufzeit geladen, nicht im Repo verteilt.
