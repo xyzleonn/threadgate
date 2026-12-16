@@ -21,7 +21,7 @@
   }
   span {
     height: 12px;
-    border-radius: var(--radius-s);
+    border-radius: var(--pill);
     background: var(--sunken);
     animation: pulse 1.4s ease-in-out infinite;
   }

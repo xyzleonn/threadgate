@@ -1,6 +1,6 @@
 # Design-Plan: neues Interface
 
-Stand 2026-12-16. Noch nicht umgesetzt, wartet auf Freigabe.
+Stand 2026-12-16. Umgesetzt in Phase 4, wartet auf Freigabe.
 
 ## Richtung
 

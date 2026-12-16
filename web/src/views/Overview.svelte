@@ -1,83 +1,149 @@
 <script lang="ts">
   import Banner from '../components/Banner.svelte';
   import Button from '../components/Button.svelte';
+  import DeviceList from '../components/DeviceList.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import Icon from '../components/Icon.svelte';
   import Lock from '../components/Lock.svelte';
+  import Segmented from '../components/Segmented.svelte';
   import Skeleton from '../components/Skeleton.svelte';
-  import type { LoadState, TunnelState } from '../lib/types';
+  import TrafficChart from '../components/TrafficChart.svelte';
+  import { api, messageOf } from '../lib/api';
+  import { app } from '../lib/app.svelte';
+  import { formatRate } from '../lib/format';
+  import type { Range, TrafficPoint, TunnelState } from '../lib/types';
 
-  // No sample data: without the API the panel claims nothing about the server.
-  let { load = 'unlinked' }: { load?: LoadState } = $props();
+  const status = $derived(app.status);
+  const tunnel = $derived.by<TunnelState>(() => {
+    if (!status || !app.live) return 'unknown';
+    return status.wireguard.up && status.checks.forwarding !== 'fail' ? 'running' : 'down';
+  });
+  const headline = { running: 'Tunnel läuft', down: 'Tunnel gestört', unknown: 'Wird geprüft …' };
+  const active = $derived(app.devices.filter((d) => d.status === 'active'));
 
-  const shown = $derived<TunnelState>(
-    load === 'error' ? 'down' : load === 'empty' ? 'running' : 'unknown',
-  );
-  const headline = $derived(
-    {
-      unlinked: 'Noch keine Live-Daten',
-      loading: 'Wird geprüft …',
-      empty: 'Tunnel läuft',
-      error: 'Tunnel gestört',
-    }[load],
-  );
+  let range = $state<Range>('24h');
+  let points = $state<TrafficPoint[] | null>(null);
+  let chartError = $state('');
+  let attempt = $state(0);
+  $effect(() => {
+    const r = range;
+    void attempt;
+    let stale = false;
+    const load = () =>
+      api<{ points: TrafficPoint[] }>('GET', `/stats/traffic?range=${r}`).then(
+        (res) => !stale && ((points = res.points), (chartError = '')),
+        (e: unknown) => !stale && (chartError = messageOf(e)),
+      );
+    points = null;
+    load();
+    const timer = setInterval(load, 30_000);
+    return () => ((stale = true), clearInterval(timer));
+  });
+  const hasTraffic = $derived(!!points?.some((p) => p.rx || p.tx));
 </script>
 
-<h1 aria-live="polite">{headline}</h1>
+<h1 aria-live="polite">{app.live ? headline[tunnel] : 'Keine Verbindung'}</h1>
 <p class="muted sub">
-  {#if load === 'unlinked'}
-    Das Panel ist noch nicht mit deinem Server verbunden.
-  {:else if load === 'loading'}
+  {#if !app.live}
+    Stand unbekannt.
+  {:else if !status}
     Verbinde mit dem Server.
-  {:else if load === 'empty'}
+  {:else if status.devices.total === 0}
     Noch kein Gerät eingerichtet.
   {:else}
-    Bestehende Verbindungen können betroffen sein.
+    {status.devices.active} von {status.devices.total}
+    {status.devices.total === 1 ? 'Gerät' : 'Geräten'} aktiv.
   {/if}
 </p>
 
-{#if load === 'error'}
+{#if !app.live}
   <div class="block">
     <Banner tone="bad" title="Keine Verbindung zu Schleuse">
-      Prüfe, ob dein VPN verbunden ist, und lade die Seite neu.
-      {#snippet action()}<Button>Neu laden</Button>{/snippet}
+      Die Werte sind nicht aktuell. Prüfe, ob dein VPN verbunden ist.
+    </Banner>
+  </div>
+{/if}
+{#if status && !status.wireguard.up}
+  <div class="block">
+    <Banner tone="bad" title="WireGuard antwortet nicht">
+      Melde dich per SSH an und prüfe <code>systemctl status wg-quick@wg0</code>.
+    </Banner>
+  </div>
+{/if}
+{#if status?.checks.forwarding === 'fail'}
+  <div class="block">
+    <Banner tone="bad" title="Weiterleitung ist aus">
+      Geräte erreichen das Internet nicht. Prüfe <code>sysctl net.ipv4.ip_forward</code>.
+    </Banner>
+  </div>
+{/if}
+{#if status?.checks.dns === 'fail'}
+  <div class="block">
+    <Banner tone="warn" title="DNS antwortet nicht">
+      Geräte verbinden sich, können aber keine Seiten öffnen. Prüfe den Dienst <code>unbound</code>.
     </Banner>
   </div>
 {/if}
 
 <section class="panel lock" aria-label="Schleuse">
-  <Lock state={shown} samples={[]} />
+  <Lock {tunnel} samples={tunnel === 'running' ? app.samples : []} />
   <dl>
     <div>
       <dt><Icon name="down" size={16} />Download</dt>
-      <dd>{load === 'empty' ? '0 B/s' : '–'}</dd>
+      <dd>{status && app.live ? formatRate(status.txRate) : '–'}</dd>
     </div>
     <div>
       <dt><Icon name="up" size={16} />Upload</dt>
-      <dd>{load === 'empty' ? '0 B/s' : '–'}</dd>
+      <dd>{status && app.live ? formatRate(status.rxRate) : '–'}</dd>
     </div>
   </dl>
 </section>
 
-{#if load !== 'error'}
+<section class="block">
+  <header>
+    <h2>Verlauf</h2>
+    <Segmented
+      label="Zeitraum"
+      bind:value={range}
+      options={[
+        { value: '24h', label: '24 Std.' },
+        { value: '7d', label: '7 Tage' },
+        { value: '30d', label: '30 Tage' },
+      ]}
+    />
+  </header>
+  <div class="panel pad">
+    {#if chartError}
+      <Banner tone="bad" title="Der Verlauf konnte nicht geladen werden">
+        {chartError}
+        {#snippet action()}<Button onclick={() => attempt++}>Erneut versuchen</Button>{/snippet}
+      </Banner>
+    {:else if !points}
+      <Skeleton rows={2} label="Verlauf wird geladen" />
+    {:else if !hasTraffic}
+      <EmptyState
+        title="Noch kein Traffic"
+        text="Sobald ein Gerät Daten überträgt, siehst du hier den Verlauf."
+      />
+    {:else}
+      <TrafficChart {points} {range} />
+    {/if}
+  </div>
+</section>
+
+{#if active.length}
   <section class="block">
-    <header><h2>Verlauf</h2></header>
-    <div class="panel pad">
-      {#if load === 'loading'}
-        <Skeleton rows={2} label="Verlauf wird geladen" />
-      {:else}
-        <EmptyState
-          title="Noch kein Traffic"
-          text="Sobald Werte vorliegen, siehst du hier den Verlauf."
-        />
-      {/if}
-    </div>
+    <header>
+      <h2>Gerade aktiv</h2>
+      <a href="#/geraete">Alle Geräte</a>
+    </header>
+    <DeviceList devices={active} now={new Date()} />
   </section>
 {/if}
 
 <style>
   .sub {
-    margin-top: var(--space-1);
+    margin-top: var(--space-2);
   }
   .block {
     margin-top: var(--space-8);
@@ -86,13 +152,10 @@
     margin-top: var(--space-6);
     overflow: hidden;
   }
-  .lock :global(svg[role='img']) {
-    border-bottom: 1px solid var(--line);
-  }
   dl {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-4) var(--space-6);
   }
   dt {
     display: flex;
@@ -102,8 +165,9 @@
     font-size: var(--text-s);
   }
   dd {
-    font-size: var(--text-l);
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 700;
   }
   header {
     display: flex;
@@ -114,7 +178,17 @@
     min-height: var(--touch);
     margin-bottom: var(--space-3);
   }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    color: var(--accent);
+    font-weight: 600;
+  }
   .pad {
     padding: var(--space-4);
+  }
+  code {
+    font-size: 0.9em;
   }
 </style>

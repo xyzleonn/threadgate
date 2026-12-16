@@ -9,8 +9,8 @@ import (
 	"schleuse/internal/wg"
 )
 
-// seedMock adds a fake emergency device so the dev panel has something to
-// show before devices can be created (phase 2).
+// seedMock adds a fake emergency device (-demo), to see how unmanaged peers
+// look in the panel.
 func seedMock(ctx context.Context, m *wg.Mock) error {
 	priv, err := wg.GeneratePrivateKey()
 	if err != nil {

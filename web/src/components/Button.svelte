@@ -32,13 +32,17 @@
     min-height: var(--touch);
     padding: 0 var(--space-4);
     border: 1px solid transparent;
-    border-radius: var(--radius-m);
+    border-radius: var(--pill);
     font-weight: 550;
     white-space: nowrap;
     transition:
-      background var(--motion),
-      border-color var(--motion);
+      background var(--quick),
+      scale var(--pop);
     cursor: pointer;
+  }
+  button:active:enabled {
+    scale: 0.95;
+    transition-duration: 90ms;
   }
   button:disabled {
     opacity: 0.5;
@@ -49,20 +53,24 @@
     color: var(--accent-contrast);
   }
   .secondary {
-    background: var(--surface);
-    border-color: var(--line-strong);
-  }
-  .quiet:hover:enabled,
-  .secondary:hover:enabled {
     background: var(--sunken);
   }
+  .quiet:hover:enabled {
+    background: var(--sunken);
+  }
+  .secondary:hover:enabled {
+    background: var(--accent-soft);
+  }
+  .primary:hover:enabled {
+    background: var(--accent-deep);
+    color: #fff;
+  }
   .danger {
-    background: var(--surface);
-    border-color: var(--bad);
+    background: var(--bad-soft);
     color: var(--bad);
   }
   .danger:hover:enabled {
-    background: var(--bad-soft);
+    border-color: var(--bad);
   }
   .spinner {
     width: 14px;

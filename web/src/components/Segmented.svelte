@@ -9,6 +9,10 @@
 
 <fieldset>
   <legend class="sr-only">{label}</legend>
+  <span
+    class="thumb n{options.length} at{options.findIndex((o) => o.value === value)}"
+    aria-hidden="true"
+  ></span>
   {#each options as o (o.value)}
     <label class:on={value === o.value}>
       <input type="radio" {name} value={o.value} bind:group={value} />
@@ -19,26 +23,52 @@
 
 <style>
   fieldset {
-    display: inline-flex;
-    padding: 2px;
+    position: relative;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: 3px;
     background: var(--sunken);
-    border-radius: var(--radius-m);
+    border-radius: var(--pill);
+  }
+  .thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    border-radius: var(--pill);
+    background: var(--surface);
+    box-shadow: 0 2px 8px rgb(30 15 80 / 0.18);
+    transition: translate var(--pop);
+  }
+  .n2 {
+    width: calc((100% - 6px) / 2);
+  }
+  .n3 {
+    width: calc((100% - 6px) / 3);
+  }
+  .at1 {
+    translate: 100%;
+  }
+  .at2 {
+    translate: 200%;
   }
   label {
+    position: relative;
     display: flex;
+    justify-content: center;
     align-items: center;
     min-height: var(--touch);
     padding: 0 var(--space-3);
-    border-radius: calc(var(--radius-m) - 2px);
+    border-radius: var(--pill);
     color: var(--muted);
+    white-space: nowrap;
     cursor: pointer;
-    transition: background var(--motion);
+    transition: color var(--quick);
   }
   label.on {
-    background: var(--surface);
     color: var(--text);
-    font-weight: 550;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+    font-weight: 600;
   }
   label:has(:focus-visible) {
     outline: 2px solid var(--accent);

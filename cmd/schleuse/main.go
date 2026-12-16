@@ -111,6 +111,7 @@ func serve(args []string, stderr io.Writer) error {
 	endpoint := fs.String("endpoint", "",
 		"Server-Adresse für Client-Configs (host:port); im Panel änderbar")
 	mock := fs.Bool("mock", false, "WireGuard simulieren (Entwicklung, kein root nötig)")
+	demo := fs.Bool("demo", false, "mit -mock: ein Beispielgerät und Traffic simulieren")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -156,10 +157,14 @@ func serve(args []string, stderr io.Writer) error {
 		if err != nil {
 			return err
 		}
-		if err := seedMock(ctx, m); err != nil {
-			return err
+		// Fake devices and traffic only on request, so nothing made up
+		// shows in the panel by default.
+		if *demo {
+			if err := seedMock(ctx, m); err != nil {
+				return err
+			}
+			go simulateTraffic(ctx, m)
 		}
-		go simulateTraffic(ctx, m)
 		wgi = m
 		checks = syscheck.Static{R: syscheck.Result{Forwarding: syscheck.OK, DNS: syscheck.OK}}
 		logger.Warn("WireGuard wird simuliert (-mock). Nicht für den echten Server.")

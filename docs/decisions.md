@@ -109,3 +109,17 @@ Eigene CSS-Tokens in `web/src/app.css`, Systemschrift, eine Akzentfarbe (Kanalbl
 Die Schleuse ist von oben gezeichnet; geschlossene Torflügel stehen als flaches V wie bei einer echten Schleuse.
 Keine Inline-Styles und keine Svelte-Transitions, weil die CSP `style-src 'self'` vorschreibt. Navigation über `location.hash`,
 ohne Router-Bibliothek. Eigene SVG-Icons statt Icon-Paket. Klassennamen dürfen nicht wie Tailwind-Utilities heißen.
+
+## D-25 · 2026-12-16 · Neues Design (ersetzt Farben und Bewegung aus D-24)
+
+Violetter Akzent, Bricolage Grotesque lokal für Überschriften, Federkurven per CSS `linear()`, Sheets und
+schwebende Tab-Leiste. Details in `docs/design-plan.md`. Die Vorschauseite entfällt.
+
+## D-26 · 2026-12-16 · Veraltete Werte erkennen
+
+Kommt 7 Sekunden lang kein Snapshot, zeigt das Panel „Keine Verbindung“ und verbindet neu. Ein weggebrochener
+Tunnel löst oft keinen Fehler aus.
+
+## D-27 · 2026-12-16 · Attrappe ohne erfundene Daten
+
+`-mock` legt kein Beispielgerät mehr an und simuliert keinen Traffic. Beides gibt es nur noch mit `-demo`.

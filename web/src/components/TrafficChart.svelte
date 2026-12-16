@@ -121,6 +121,15 @@
   rect.down {
     fill: var(--accent);
   }
+  g {
+    transform-origin: 0 108px;
+    animation: rise 600ms var(--spring) both;
+  }
+  @keyframes rise {
+    from {
+      transform: scaleY(0);
+    }
+  }
   rect.up {
     fill: var(--line-strong);
   }

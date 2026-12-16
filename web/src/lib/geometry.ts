@@ -1,4 +1,12 @@
-/** SVG path of the live traffic line. Newest sample is at the right edge. */
+export const SAMPLE_COUNT = 48;
+
+/** Appends a live sample; a new series starts flat instead of growing from the left. */
+export function pushSample(samples: number[], value: number): number[] {
+  if (samples.length === 0) return Array<number>(SAMPLE_COUNT).fill(value);
+  return [...samples.slice(1 - SAMPLE_COUNT), value];
+}
+
+/** SVG path of the live traffic line. The newest sample is at the right edge. */
 export function trafficLine(
   samples: number[],
   width: number,

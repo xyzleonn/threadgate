@@ -1,17 +1,20 @@
 <script lang="ts">
+  import type { HTMLInputAttributes } from 'svelte/elements';
+
   let {
     label,
     value = $bindable(''),
     error,
     hint,
     type = 'text',
+    ...rest
   }: {
     label: string;
     value?: string;
     error?: string;
     hint?: string;
     type?: 'text' | 'password';
-  } = $props();
+  } & Omit<HTMLInputAttributes, 'value' | 'type'> = $props();
   const id = $props.id();
 </script>
 
@@ -21,6 +24,7 @@
     {id}
     {type}
     bind:value
+    {...rest}
     aria-invalid={error ? 'true' : undefined}
     aria-describedby={error || hint ? `${id}-note` : undefined}
   />

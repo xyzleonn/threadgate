@@ -19,6 +19,9 @@
     padding: var(--space-12) var(--space-6);
     text-align: center;
   }
+  h2 {
+    font-size: 1.375rem;
+  }
   p {
     max-width: 24rem;
   }

@@ -15,6 +15,8 @@
     down: 'M10 4v11M5.500 11l4.500 4.500 4.500-4.500',
     up: 'M10 16V5M5.500 9L10 4.500 14.500 9',
     lock: 'M5 9h10v8H5zM7 9V6.500a3 3 0 016 0V9',
+    settings: 'M3 6h8M15 6h2M13 4v4M3 14h2M9 14h8M7 12v4',
+    search: 'M9 3.500a5.500 5.500 0 100 11 5.500 5.500 0 000-11zM13 13l4 4',
   };
   export type IconName = keyof typeof paths;
 </script>
