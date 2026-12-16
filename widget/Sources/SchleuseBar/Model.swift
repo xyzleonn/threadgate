@@ -124,6 +124,10 @@ final class Model {
     }
     private(set) var trafficPulse = 0
 
+    var hideSensitive = UserDefaults.standard.bool(forKey: "hideSensitive") {
+        didSet { UserDefaults.standard.set(hideSensitive, forKey: "hideSensitive") }
+    }
+
     var connectionSound = UserDefaults.standard.bool(forKey: "connectionSound") {
         didSet { UserDefaults.standard.set(connectionSound, forKey: "connectionSound") }
     }

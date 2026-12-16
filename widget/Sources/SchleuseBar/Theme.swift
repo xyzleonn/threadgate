@@ -1,6 +1,11 @@
 import AppKit
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Set on the window: addresses are shown as dots.
+    @Entry var hideSensitive = false
+}
+
 private func rgb(_ hex: Int, _ alpha: Double = 1) -> NSColor {
     NSColor(
         srgbRed: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255,

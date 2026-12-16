@@ -45,6 +45,11 @@ struct SettingsView: View {
                 row("keyboard", "Tastenkürzel", model.shortcutAvailable ? "Verbindet und trennt von überall." : "Nicht verfügbar. Prüfe, ob das Kürzel bereits belegt ist.") {
                     Text("⌃⌥V").font(.title3).foregroundStyle(Theme.text)
                 }
+                row("eye.slash", "Sensible Daten ausblenden", "Zeigt Server-Adresse, IPs und DNS als Punkte, etwa für Screenshots oder beim Teilen des Bildschirms.") {
+                    Toggle("Sensible Daten ausblenden", isOn: $model.hideSensitive)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
                 row("network", "Tunnel", "Name des Tunnels in der WireGuard-App.") {
                     Text(model.name).multilineTextAlignment(.trailing).frame(maxWidth: 180, alignment: .trailing).foregroundStyle(Theme.text).textSelection(.enabled)
                 }

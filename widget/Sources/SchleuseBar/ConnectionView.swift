@@ -124,7 +124,7 @@ struct ConnectionView: View {
             RowIcon(name: "server.rack")
             VStack(alignment: .leading, spacing: 2) {
                 Text("WireGuard-Server").font(.headline).foregroundStyle(Theme.text)
-                Text(model.endpoint ?? "Adresse unbekannt")
+                Text(model.endpoint.map { masked($0, hidden: model.hideSensitive) } ?? "Adresse unbekannt")
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
@@ -180,7 +180,7 @@ struct ConnectionView: View {
                 Spacer()
                 if let ip { CopyButton(value: ip) }
             }
-            Text(ip ?? "–")
+            Text(ip.map { masked($0, hidden: model.hideSensitive) } ?? "–")
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(Theme.text)

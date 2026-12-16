@@ -75,3 +75,5 @@ Mit **Verbindung prüfen** im Fenster oder Menü siehst du die einzelnen Prüfer
 **Verbindungsverlauf** findest du die letzten Ereignisse seit dem Start der App. Der Verlauf wird
 beim Beenden verworfen. In den Einstellungen wählst du auch, ob die Menüleiste die Latenz oder die
 gesamte Datenrate anzeigen soll und ob der Glasfaden im Menü aufleuchtet.
+**Sensible Daten ausblenden** zeigt Server-Adresse, VPN-IPs, DNS und Netz als Punkte, etwa für
+Screenshots. Gerätenamen und Datenmengen bleiben sichtbar, ebenso der QR-Code beim Einrichten.

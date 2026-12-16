@@ -40,6 +40,7 @@ struct MainWindow: View {
         .background(Backdrop())
         .frame(minWidth: 580, minHeight: 580)
         .tint(Theme.accent)
+        .environment(\.hideSensitive, model.hideSensitive)
     }
 
     @ViewBuilder private var content: some View {

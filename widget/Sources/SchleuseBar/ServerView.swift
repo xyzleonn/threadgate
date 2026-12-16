@@ -13,6 +13,7 @@ struct ServerView: View {
 }
 
 private struct ServerForm: View {
+    @Environment(\.hideSensitive) private var hideSensitive
     let panel: PanelModel
     @State private var settings: PanelSettings?
     @State private var endpoint = ""
@@ -69,8 +70,8 @@ private struct ServerForm: View {
                     ProgressView().controlSize(.small)
                 }
             } else {
-                field("Server-Adresse", "IP oder Name mit Port, z. B. vpn.example.com:51820", text: $endpoint)
-                field("DNS-Server", "Mehrere mit Komma trennen", text: $dns)
+                field("Server-Adresse", "IP oder Name mit Port, z. B. vpn.example.com:51820", text: $endpoint, secret: hideSensitive)
+                field("DNS-Server", "Mehrere mit Komma trennen", text: $dns, secret: hideSensitive)
                 field("MTU", "Leer lassen, dann entscheidet das Gerät", text: $mtu)
                 Text("Änderungen gelten für neu erzeugte Konfigurationen.")
                     .font(.callout).foregroundStyle(Theme.secondary)
@@ -108,7 +109,7 @@ private struct ServerForm: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button("Backup sichern …", systemImage: "square.and.arrow.down", action: saveBackup).disabled(busy)
             if let settings {
-                Text("Threadgate \(settings.version), Netz \(settings.network.ipv4) und \(settings.network.ipv6)")
+                Text("Threadgate \(settings.version), Netz \(masked(settings.network.ipv4, hidden: hideSensitive)) und \(masked(settings.network.ipv6, hidden: hideSensitive))")
                     .font(.callout).foregroundStyle(Theme.secondary)
                     .textSelection(.enabled)
             }
@@ -130,10 +131,18 @@ private struct ServerForm: View {
         .card()
     }
 
-    private func field(_ label: String, _ hint: String, text: Binding<String>) -> some View {
+    private func field(_ label: String, _ hint: String, text: Binding<String>, secret: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label).font(.callout.weight(.medium)).foregroundStyle(Theme.text).accessibilityHidden(true)
-            TextField(label, text: text, prompt: Text("")).textFieldStyle(.roundedBorder).labelsHidden().autocorrectionDisabled()
+            Group {
+                // A secure field stays editable and shows dots.
+                if secret {
+                    SecureField(label, text: text, prompt: Text(""))
+                } else {
+                    TextField(label, text: text, prompt: Text(""))
+                }
+            }
+            .textFieldStyle(.roundedBorder).labelsHidden().autocorrectionDisabled()
             Text(hint).font(.caption).foregroundStyle(Theme.secondary)
         }
         .frame(maxWidth: 360, alignment: .leading)

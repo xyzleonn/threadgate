@@ -3,6 +3,7 @@ import SchleuseCore
 import SwiftUI
 
 struct OverviewView: View {
+    @Environment(\.hideSensitive) private var hideSensitive
     let model: Model
     let overview: PanelModel
     let manageDevices: () -> Void
@@ -99,7 +100,7 @@ struct OverviewView: View {
             RowIcon(name: "server.rack")
             VStack(alignment: .leading, spacing: 2) {
                 Text("Dein Server").font(.headline).foregroundStyle(Theme.text)
-                Text(overview.endpoint.isEmpty ? "UDP-Port \(status.wireguard.listenPort)" : overview.endpoint)
+                Text(overview.endpoint.isEmpty ? "UDP-Port \(status.wireguard.listenPort)" : masked(overview.endpoint, hidden: hideSensitive))
                     .foregroundStyle(Theme.secondary)
                     .textSelection(.enabled)
             }
@@ -217,6 +218,7 @@ struct PanelGate<Content: View>: View {
 }
 
 struct DeviceRow: View {
+    @Environment(\.hideSensitive) private var hideSensitive
     let device: PanelDevice
     var edit: (() -> Void)?
     /// Keeps the columns in line when another row has a button.
@@ -255,7 +257,7 @@ struct DeviceRow: View {
                 }
             }
             Spacer()
-            Text(device.ipv4).font(.callout).monospacedDigit().foregroundStyle(Theme.secondary)
+            Text(masked(device.ipv4, hidden: hideSensitive)).font(.callout).monospacedDigit().foregroundStyle(Theme.secondary)
                 .textSelection(.enabled)
             Group {
                 if device.status == "active" {
