@@ -137,3 +137,8 @@ Bricolage Grotesque und die satten Flächen entfallen. Details in `docs/design-p
 
 Binary vom Mac per `scp`, Installation und Update in einem Skript mit `--dry-run` und Rollback. Keine Pakete,
 kein Docker. Der Dienst läuft als `schleuse` mit nur `CAP_NET_ADMIN`. `schleuse health` ersetzt `curl`.
+
+## D-31 · 2026-12-16 · Phase 5 auf dem Server abgenommen
+
+Installiert (Version 6e5dcbd), Probe-Wiederherstellung ok, Neustart überstanden: Dienste aktiv, beide manuellen
+Peers wieder verbunden. Von außen über IPv4: TCP 22 offen; 53, 80, 443, 8787 zu. IPv6 von außen nicht geprüft.
