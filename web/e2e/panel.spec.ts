@@ -1,0 +1,120 @@
+import { expect, test, type Page } from '@playwright/test';
+import { password } from '../playwright.config';
+
+// Every test fails on a script error or a blocked resource (CSP).
+let problems: string[] = [];
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('console', (m) => {
+    // The 401 of the session check before logging in is expected.
+    if (m.type() === 'error' && !m.text().includes('401')) problems.push(m.text());
+  });
+});
+test.afterEach(() => expect(problems).toEqual([]));
+
+async function login(page: Page, secret = password) {
+  await page.goto('/');
+  await page.getByLabel('Passwort').fill(secret);
+  await page.getByRole('button', { name: 'Anmelden' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tunnel läuft' })).toBeVisible();
+}
+
+const dialog = (page: Page) => page.getByRole('dialog');
+
+test('a wrong password is refused', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Passwort').fill('definitely-wrong');
+  const response = page.waitForResponse('**/api/auth/login');
+  await page.getByRole('button', { name: 'Anmelden' }).click();
+  expect((await response).status()).toBe(401);
+  await expect(page.getByLabel('Passwort')).toHaveAttribute('aria-invalid', 'true');
+});
+
+test('add, rename, pause, reissue and delete a device', async ({ page }, info) => {
+  const name = `Test ${info.project.name}`;
+  await login(page);
+  await page.goto('/#/geraete');
+  await page.getByRole('button', { name: 'Gerät hinzufügen' }).first().click();
+  await dialog(page).getByLabel('Name').fill(name);
+  await dialog(page).getByRole('button', { name: 'Weiter' }).click();
+  await dialog(page).getByRole('button', { name: 'Gerät anlegen' }).click();
+  await expect(dialog(page).getByRole('img', { name: /QR-Code/ })).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await dialog(page).getByRole('button', { name: 'Datei herunterladen' }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.conf$/);
+  await dialog(page).getByRole('button', { name: 'Fertig' }).click();
+  // Wait for the closing animation.
+  await expect(dialog(page)).toBeHidden();
+  // The private key must be gone from the page.
+  expect(await page.content()).not.toContain('PrivateKey');
+
+  const actions = (n: string) => page.getByRole('button', { name: `Aktionen für ${n}` });
+  await actions(name).click();
+  await dialog(page).getByLabel('Name').fill(`${name} neu`);
+  await dialog(page).getByRole('button', { name: 'Änderungen speichern' }).click();
+
+  await actions(`${name} neu`).click();
+  await dialog(page).getByRole('button', { name: 'Pausieren' }).click();
+  await expect(page.getByRole('main').getByText('Pausiert')).toBeVisible();
+
+  await actions(`${name} neu`).click();
+  await dialog(page).getByRole('button', { name: 'Neu einrichten' }).click();
+  await dialog(page).getByRole('button', { name: 'Neue Schlüssel erzeugen' }).click();
+  await expect(dialog(page).getByRole('img', { name: /QR-Code/ })).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Fertig' }).click();
+
+  await actions(`${name} neu`).click();
+  await dialog(page).getByRole('button', { name: 'Löschen', exact: true }).click();
+  await dialog(page).getByRole('button', { name: 'Gerät löschen' }).click();
+  await expect(page.getByText('Noch keine Geräte')).toBeVisible();
+});
+
+test('command palette and keyboard shortcuts', async ({ page }) => {
+  await login(page);
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.type('einst');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
+  await expect(dialog(page)).toBeHidden();
+  await page.keyboard.press('n');
+  await expect(dialog(page).getByLabel('Name')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toBeHidden();
+});
+
+test('no view scrolls sideways and buttons are big enough', async ({ page }) => {
+  await login(page);
+  for (const hash of ['#/', '#/geraete', '#/einstellungen']) {
+    await page.goto(`/${hash}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow, hash).toBeLessThanOrEqual(0);
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll('button, nav a')]
+        .filter((el) => el.getClientRects().length)
+        .filter((el) => el.getBoundingClientRect().height < 43.5)
+        .map((el) => el.textContent?.trim()),
+    );
+    expect(small, hash).toEqual([]);
+  }
+});
+
+test('change the password and end all sessions', async ({ page }) => {
+  const other = 'another-e2e-password';
+  const change = async (from: string, to: string) => {
+    await page.goto('/#/einstellungen');
+    await page.getByLabel('Aktuelles Passwort').fill(from);
+    await page.getByLabel('Neues Passwort', { exact: true }).fill(to);
+    await page.getByLabel('Neues Passwort wiederholen').fill(to);
+    await page.getByRole('button', { name: 'Passwort ändern' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Passwort geändert' })).toBeVisible();
+  };
+  await login(page);
+  await change(password, other);
+  await page.getByRole('button', { name: 'Alle Sitzungen beenden' }).click();
+  await dialog(page).getByRole('button', { name: 'Überall abmelden' }).click();
+  await login(page, other);
+  await change(other, password);
+});

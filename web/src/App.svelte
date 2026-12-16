@@ -24,10 +24,12 @@
       window.scrollTo(0, 0);
     };
     if (!document.startViewTransition) return change();
-    document.startViewTransition(async () => {
+    const transition = document.startViewTransition(async () => {
       change();
       await Promise.resolve();
     });
+    // A second click skips the running transition; that rejection is harmless.
+    transition.ready.catch(() => {});
   }
 
   function shortcuts(e: KeyboardEvent) {
@@ -117,9 +119,12 @@
     gap: var(--space-1);
     padding: 6px;
     border-radius: var(--pill);
-    background: var(--glass);
-    backdrop-filter: blur(20px) saturate(1.6);
-    box-shadow: var(--shadow);
+    background: var(--glass-strong);
+    backdrop-filter: var(--blur);
+    box-shadow:
+      inset 0 1px 0 var(--shine),
+      inset 0 0 0 1px var(--rim),
+      var(--shadow);
   }
   .brand,
   .search {
@@ -147,7 +152,7 @@
   nav a[aria-current] {
     background: var(--accent-soft);
     color: var(--accent);
-    font-weight: 700;
+    font-weight: 600;
   }
   .toasts {
     position: fixed;
@@ -164,24 +169,23 @@
     }
     nav {
       position: sticky;
-      top: 0;
+      top: var(--space-3);
       right: auto;
       bottom: auto;
       left: auto;
-      height: 100vh;
+      height: calc(100dvh - 2 * var(--space-3));
+      margin: var(--space-3) 0 var(--space-3) var(--space-3);
       flex-direction: column;
-      padding: var(--space-6) var(--space-3);
-      border-radius: 0;
-      background: var(--surface);
-      box-shadow: none;
+      padding: var(--space-4) var(--space-2);
+      border-radius: var(--radius-l);
+      background: var(--glass);
     }
     .brand {
       display: block;
-      padding: 0 var(--space-4) var(--space-6);
-      font-family: var(--font-display);
-      font-size: 1.5rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+      padding: var(--space-2) var(--space-4) var(--space-4);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      letter-spacing: -0.012em;
     }
     nav a {
       flex: none;
@@ -201,6 +205,7 @@
       padding: 0 var(--space-4);
       border-radius: var(--pill);
       background: var(--sunken);
+      font-size: var(--text-s);
       color: var(--muted);
       cursor: pointer;
     }

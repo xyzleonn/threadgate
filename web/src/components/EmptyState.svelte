@@ -20,7 +20,7 @@
     text-align: center;
   }
   h2 {
-    font-size: 1.375rem;
+    font-size: var(--text-l);
   }
   p {
     max-width: 24rem;

@@ -16,9 +16,11 @@ describe('trafficLine', () => {
 });
 
 describe('pushSample', () => {
-  it('starts flat and then keeps a fixed window', () => {
+  it('starts at zero and then keeps a fixed window', () => {
     const first = pushSample([], 5);
     expect(first).toHaveLength(SAMPLE_COUNT);
+    expect(first.at(0)).toBe(0);
+    expect(first.at(-1)).toBe(5);
     const next = pushSample(first, 9);
     expect(next).toHaveLength(SAMPLE_COUNT);
     expect(next.at(-1)).toBe(9);

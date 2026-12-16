@@ -123,3 +123,12 @@ Tunnel löst oft keinen Fehler aus.
 ## D-27 · 2026-12-16 · Attrappe ohne erfundene Daten
 
 `-mock` legt kein Beispielgerät mehr an und simuliert keinen Traffic. Beides gibt es nur noch mit `-demo`.
+
+## D-28 · 2026-12-16 · Liquid Glass, Systemschrift (ersetzt D-25)
+
+Bricolage Grotesque und die satten Flächen entfallen. Details in `docs/design-plan.md`.
+
+## D-29 · 2026-12-16 · End-to-End-Tests mit Playwright
+
+`cd web && npm run e2e`, Desktop-Chromium und iPhone-WebKit gegen das gebaute Panel aus dem Go-Binary
+(gleiche CSP wie auf dem Server) mit Wegwerf-Datenbank.

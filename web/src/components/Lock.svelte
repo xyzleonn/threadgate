@@ -2,7 +2,7 @@
   import { trafficLine } from '../lib/geometry';
   import type { TunnelState } from '../lib/types';
 
-  // The "Schleuse", seen from above: two gate leaves in a channel.
+  // The "Schleuse": two panes of glass slide apart while the tunnel runs.
   let { tunnel, samples }: { tunnel: TunnelState; samples: number[] } = $props();
 
   const label = {
@@ -13,7 +13,8 @@
   const WIDTH = 960;
   const STEP = $derived(WIDTH / Math.max(1, samples.length - 2));
   // One extra sample starts left of the view, so the line can glide in.
-  const line = $derived(trafficLine(samples, WIDTH + STEP, 124, 66));
+  const line = $derived(trafficLine(samples, WIDTH + STEP, 172, 128));
+  const area = $derived(`${line}V200H0Z`);
   const id = $props.id();
 
   let flow: SVGGElement | undefined = $state();
@@ -28,120 +29,90 @@
   });
 </script>
 
-<svg
-  class={tunnel}
-  viewBox="0 0 960 180"
-  preserveAspectRatio="xMidYMid slice"
-  role="img"
-  aria-label={label[tunnel]}
->
-  <defs>
-    <linearGradient id="{id}water" x1="0" y1="0" x2="0" y2="1">
-      <stop class="top-stop" offset="0" />
-      <stop class="bottom-stop" offset="1" />
-    </linearGradient>
-  </defs>
-  <rect class="bed" x="0" y="20" width="960" height="140" />
-  <rect class="water" x="0" y="20" width="960" height="140" fill="url(#{id}water)" />
-  <path class="wall" d="M0 20H960M0 160H960" />
-  {#if tunnel === 'running'}
-    <g transform="translate({-STEP} 0)"><g bind:this={flow}><path class="flow" d={line} /></g></g>
-  {:else}
-    <path class="still" d="M0 90H430" />
-  {/if}
-  <rect class="leaf upper" x="450" y="20" width="12" height="76" rx="6" />
-  <rect class="leaf lower" x="450" y="84" width="12" height="76" rx="6" />
-  <circle class="hinge" cx="456" cy="20" r="10" />
-  <circle class="hinge" cx="456" cy="160" r="10" />
-</svg>
+<div class="channel {tunnel}" role="img" aria-label={label[tunnel]}>
+  <svg viewBox="0 0 960 200" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="{id}fill" x1="0" y1="0" x2="0" y2="1">
+        <stop class="top-stop" offset="0" />
+        <stop class="bottom-stop" offset="1" />
+      </linearGradient>
+    </defs>
+    {#if tunnel === 'running'}
+      <g transform="translate({-STEP} 0)">
+        <g bind:this={flow}>
+          <path fill="url(#{id}fill)" d={area} />
+          <path class="flow" d={line} />
+        </g>
+      </g>
+    {/if}
+  </svg>
+  <span class="pane left"></span>
+  <span class="pane right"></span>
+</div>
 
 <style>
+  .channel {
+    position: relative;
+    height: 150px;
+    overflow: hidden;
+  }
+  @media (min-width: 768px) {
+    .channel {
+      height: 200px;
+    }
+  }
   svg {
     display: block;
     width: 100%;
-    height: 180px;
-  }
-  @media (min-width: 768px) {
-    svg {
-      height: 232px;
-    }
-  }
-  .bed {
-    fill: var(--sunken);
+    height: 100%;
   }
   .top-stop {
     stop-color: var(--accent);
-    stop-opacity: 0.1;
+    stop-opacity: 0.28;
   }
   .bottom-stop {
     stop-color: var(--accent);
-    stop-opacity: 0.38;
-  }
-  /* The water runs in from the left when the gates open. */
-  .water {
-    transform-box: view-box;
-    transform-origin: 0 90px;
-    transform: scaleX(0);
-    transition: transform 900ms var(--spring);
-  }
-  .running .water {
-    transform: scaleX(1);
-    transition-delay: 150ms;
-  }
-  .wall {
-    stroke: var(--line-strong);
-    stroke-width: 3;
+    stop-opacity: 0;
   }
   .flow {
     fill: none;
     stroke: var(--accent);
-    stroke-width: 2.5;
+    stroke-width: 1.75;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
   }
-  .still {
-    stroke: var(--muted);
-    stroke-width: 2;
-    stroke-dasharray: 2 6;
-  }
-  .leaf,
-  .hinge {
-    fill: var(--text);
+  .pane {
+    position: absolute;
+    top: var(--space-3);
+    bottom: var(--space-3);
+    width: calc(50% - var(--space-3));
+    border-radius: var(--radius-m);
+    background: linear-gradient(160deg, var(--shine), var(--glass) 42%, var(--sunken));
+    backdrop-filter: blur(14px) saturate(160%);
+    box-shadow:
+      inset 0 0 0 1px var(--rim),
+      var(--shadow);
     transition:
-      fill var(--motion),
-      transform 700ms var(--bounce);
+      width 1100ms var(--spring),
+      box-shadow var(--motion);
   }
-  .down .leaf,
-  .down .hinge {
-    fill: var(--bad);
+  .left {
+    left: var(--space-3);
   }
-  .unknown .leaf,
-  .unknown .hinge {
-    fill: var(--muted);
+  .right {
+    right: var(--space-3);
   }
-  .leaf {
-    transform-box: view-box;
+  /* Open: each pane has drawn back to a slim bar at its wall. */
+  .running .pane {
+    width: 5px;
+    border-radius: var(--pill);
   }
-  /* Closed: the leaves meet as a flat V (mitre), like a real lock. */
-  .upper {
-    transform-origin: 456px 20px;
-    transform: rotate(-23deg);
+  .unknown .pane {
+    width: 32%;
   }
-  .lower {
-    transform-origin: 456px 160px;
-    transform: rotate(23deg);
-  }
-  /* Open: the leaves rest against the walls. */
-  .running .upper {
-    transform: rotate(-90deg);
-  }
-  .running .lower {
-    transform: rotate(90deg);
-  }
-  .unknown .upper {
-    transform: rotate(-52deg);
-  }
-  .unknown .lower {
-    transform: rotate(52deg);
+  .down .pane {
+    box-shadow:
+      inset 0 0 0 1px var(--bad),
+      var(--shadow);
   }
 </style>

@@ -3,24 +3,30 @@
 /* Design tokens. Light and dark are chosen separately, not inverted. */
 :root {
   color-scheme: light;
-  --bg: #f6f4fc;
+  --bg: #eeeef4;
+  --aura-1: #c3b5ff;
+  --aura-2: #b4d3ff;
+  --aura-3: #e6c9f5;
   --surface: #ffffff;
-  --sunken: #edeaf7;
-  --text: #17132a;
-  --muted: #615b78;
-  --line: #e5e1f2;
-  --line-strong: #8a83a6;
-  --accent: #6c4bf4;
-  --accent-deep: #5632e0;
+  --sunken: rgb(70 60 120 / 0.08);
+  --text: #16141f;
+  --muted: #524e66;
+  --line: rgb(30 20 70 / 0.09);
+  --line-strong: #77738c;
+  --accent: #5a41dd;
+  --accent-deep: #4a32c8;
   --accent-contrast: #ffffff;
-  --accent-soft: #ece7fe;
-  --ok: #1c7440;
-  --warn: #855700;
-  --bad: #b3261e;
-  --bad-soft: #fbe9e7;
-  --warn-soft: #fbf0d9;
-  --glass: rgb(255 255 255 / 0.78);
-  --shadow: 0 1px 2px rgb(40 20 100 / 0.06), 0 12px 32px -12px rgb(60 35 150 / 0.18);
+  --accent-soft: rgb(90 65 221 / 0.12);
+  --ok: #176b39;
+  --warn: #7a4e00;
+  --bad: #ad231c;
+  --bad-soft: rgb(200 50 40 / 0.1);
+  --warn-soft: rgb(190 130 10 / 0.14);
+  --glass: rgb(255 255 255 / 0.52);
+  --glass-strong: rgb(250 249 255 / 0.86);
+  --rim: rgb(255 255 255 / 0.55);
+  --shine: rgb(255 255 255 / 0.95);
+  --shadow: 0 1px 2px rgb(30 20 80 / 0.05), 0 18px 40px -20px rgb(40 30 110 / 0.28);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -32,15 +38,15 @@
 
   --radius-s: 10px;
   --radius-m: 14px;
-  --radius-l: 22px;
+  --radius-l: 26px;
   --pill: 999px;
 
   --text-s: 0.8125rem;
   --text-m: 0.9375rem;
-  --text-l: 1.1875rem;
-  --text-xl: clamp(2rem, 6vw, 2.75rem);
+  --text-l: 1.0625rem;
+  --text-xl: clamp(1.75rem, 5vw, 2.125rem);
 
-  /* Spring curves: a gentle one and one with visible overshoot. */
+  /* Spring curves: a calm one and one with a hint of overshoot. */
   --spring: linear(
     0,
     0.04 3%,
@@ -53,80 +59,80 @@
     1.003 66%,
     1
   );
-  --bounce: linear(
-    0,
-    0.035 2%,
-    0.28 7%,
-    0.72 13%,
-    0.94 17%,
-    1.077,
-    1.149 24%,
-    1.163,
-    1.129 33%,
-    1.051 40%,
-    0.991,
-    0.975 55%,
-    0.997 70%,
-    1.003 77%,
-    1
-  );
+  --bounce: linear(0, 0.05 3%, 0.35 10%, 0.72 19%, 0.95 29%, 1.025 40%, 1.012 55%, 1);
   --quick: 220ms var(--spring);
   --motion: 380ms var(--spring);
   --pop: 500ms var(--bounce);
   --touch: 44px;
-  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Bricolage Grotesque Variable', var(--font);
+  --font: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', sans-serif;
+  --blur: blur(32px) saturate(180%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #100d1a;
-    --surface: #1a1628;
-    --sunken: #252036;
-    --text: #f1eefb;
-    --muted: #a8a1c2;
-    --line: #2c2642;
-    --line-strong: #766f94;
-    --accent: #9d85ff;
-    --accent-deep: #7c5cf5;
-    --accent-contrast: #150c38;
-    --accent-soft: #2a2248;
-    --ok: #62c98d;
-    --warn: #e3b14e;
-    --bad: #f28b82;
-    --bad-soft: #3a2024;
-    --warn-soft: #362c1c;
-    --glass: rgb(26 22 40 / 0.78);
-    --shadow: 0 12px 32px -14px rgb(0 0 0 / 0.55);
+    --bg: #09080f;
+    --aura-1: #35247f;
+    --aura-2: #123862;
+    --aura-3: #3d1a52;
+    --surface: #2b2839;
+    --sunken: rgb(255 255 255 / 0.07);
+    --text: #f4f3f8;
+    --muted: #b3afc4;
+    --line: rgb(255 255 255 / 0.09);
+    --line-strong: #7e7a92;
+    --accent: #ab97ff;
+    --accent-deep: #bdadff;
+    --accent-contrast: #140b36;
+    --accent-soft: rgb(171 151 255 / 0.17);
+    --ok: #6bd196;
+    --warn: #e8ba5c;
+    --bad: #ff9a91;
+    --bad-soft: rgb(255 110 100 / 0.16);
+    --warn-soft: rgb(230 180 70 / 0.15);
+    --glass: rgb(255 255 255 / 0.055);
+    --glass-strong: rgb(30 27 44 / 0.86);
+    --rim: rgb(255 255 255 / 0.09);
+    --shine: rgb(255 255 255 / 0.17);
+    --shadow: 0 24px 48px -24px rgb(0 0 0 / 0.75);
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #100d1a;
-  --surface: #1a1628;
-  --sunken: #252036;
-  --text: #f1eefb;
-  --muted: #a8a1c2;
-  --line: #2c2642;
-  --line-strong: #766f94;
-  --accent: #9d85ff;
-  --accent-deep: #7c5cf5;
-  --accent-contrast: #150c38;
-  --accent-soft: #2a2248;
-  --ok: #62c98d;
-  --warn: #e3b14e;
-  --bad: #f28b82;
-  --bad-soft: #3a2024;
-  --warn-soft: #362c1c;
-  --glass: rgb(26 22 40 / 0.78);
-  --shadow: 0 12px 32px -14px rgb(0 0 0 / 0.55);
+  --bg: #09080f;
+  --aura-1: #35247f;
+  --aura-2: #123862;
+  --aura-3: #3d1a52;
+  --surface: #2b2839;
+  --sunken: rgb(255 255 255 / 0.07);
+  --text: #f4f3f8;
+  --muted: #b3afc4;
+  --line: rgb(255 255 255 / 0.09);
+  --line-strong: #7e7a92;
+  --accent: #ab97ff;
+  --accent-deep: #bdadff;
+  --accent-contrast: #140b36;
+  --accent-soft: rgb(171 151 255 / 0.17);
+  --ok: #6bd196;
+  --warn: #e8ba5c;
+  --bad: #ff9a91;
+  --bad-soft: rgb(255 110 100 / 0.16);
+  --warn-soft: rgb(230 180 70 / 0.15);
+  --glass: rgb(255 255 255 / 0.055);
+  --glass-strong: rgb(30 27 44 / 0.86);
+  --rim: rgb(255 255 255 / 0.09);
+  --shine: rgb(255 255 255 / 0.17);
+  --shadow: 0 24px 48px -24px rgb(0 0 0 / 0.75);
 }
 
 @layer base {
-  body {
+  /* Soft light behind the glass, so there is something to see through. */
+  html {
     background: var(--bg);
+  }
+  body {
+    min-height: 100dvh;
     color: var(--text);
     font-family: var(--font);
     font-size: var(--text-m);
@@ -134,20 +140,26 @@
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
-  h1,
-  h2 {
-    font-family: var(--font-display);
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(60% 48% at 12% 8%, var(--aura-1), transparent 72%),
+      radial-gradient(52% 46% at 92% 26%, var(--aura-2), transparent 72%),
+      radial-gradient(70% 52% at 62% 104%, var(--aura-3), transparent 72%);
   }
   h1 {
     font-size: var(--text-xl);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
+    font-weight: 650;
+    letter-spacing: -0.022em;
+    line-height: 1.15;
   }
   h2 {
     font-size: var(--text-l);
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    letter-spacing: -0.012em;
   }
   :focus-visible {
     outline: 2px solid var(--accent);
@@ -155,11 +167,21 @@
   }
 }
 
-/* One grouped surface. Never nest these. */
+/* One grouped pane of glass. Never nest these. */
 .panel {
-  background: var(--surface);
   border-radius: var(--radius-l);
-  box-shadow: var(--shadow);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  box-shadow:
+    inset 0 1px 0 var(--shine),
+    inset 0 0 0 1px var(--rim),
+    var(--shadow);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--surface);
+    --glass-strong: var(--surface);
+  }
 }
 .muted {
   color: var(--muted);

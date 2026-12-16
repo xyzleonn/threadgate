@@ -33,7 +33,7 @@
     padding: 0 var(--space-4);
     border: 1px solid transparent;
     border-radius: var(--pill);
-    font-weight: 550;
+    font-weight: 500;
     white-space: nowrap;
     transition:
       background var(--quick),
@@ -41,7 +41,7 @@
     cursor: pointer;
   }
   button:active:enabled {
-    scale: 0.95;
+    scale: 0.97;
     transition-duration: 90ms;
   }
   button:disabled {
@@ -51,9 +51,13 @@
   .primary {
     background: var(--accent);
     color: var(--accent-contrast);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.28),
+      0 8px 20px -10px var(--accent);
   }
   .secondary {
     background: var(--sunken);
+    box-shadow: inset 0 1px 0 var(--rim);
   }
   .quiet:hover:enabled {
     background: var(--sunken);
@@ -63,7 +67,6 @@
   }
   .primary:hover:enabled {
     background: var(--accent-deep);
-    color: #fff;
   }
   .danger {
     background: var(--bad-soft);

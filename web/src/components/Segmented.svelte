@@ -37,8 +37,10 @@
     bottom: 3px;
     left: 3px;
     border-radius: var(--pill);
-    background: var(--surface);
-    box-shadow: 0 2px 8px rgb(30 15 80 / 0.18);
+    background: var(--glass-strong);
+    box-shadow:
+      inset 0 1px 0 var(--shine),
+      0 2px 8px rgb(20 10 60 / 0.16);
     transition: translate var(--pop);
   }
   .n2 {

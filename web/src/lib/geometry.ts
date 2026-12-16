@@ -1,8 +1,8 @@
 export const SAMPLE_COUNT = 48;
 
-/** Appends a live sample; a new series starts flat instead of growing from the left. */
+/** Appends a live sample; the time before the first one reads as zero. */
 export function pushSample(samples: number[], value: number): number[] {
-  if (samples.length === 0) return Array<number>(SAMPLE_COUNT).fill(value);
+  if (samples.length === 0) return [...Array<number>(SAMPLE_COUNT - 1).fill(0), value];
   return [...samples.slice(1 - SAMPLE_COUNT), value];
 }
 

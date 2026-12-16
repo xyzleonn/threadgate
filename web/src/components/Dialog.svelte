@@ -39,9 +39,13 @@
     padding: var(--space-6) var(--space-6) max(var(--space-6), env(safe-area-inset-bottom));
     border: 0;
     border-radius: var(--radius-l) var(--radius-l) 0 0;
-    background: var(--surface);
+    background: var(--glass-strong);
+    backdrop-filter: blur(48px) saturate(190%);
     color: var(--text);
-    box-shadow: 0 -10px 40px rgb(10 5 40 / 0.3);
+    box-shadow:
+      inset 0 1px 0 var(--shine),
+      inset 0 0 0 1px var(--rim),
+      0 24px 60px -16px rgb(10 5 40 / 0.45);
     opacity: 0;
     translate: 0 100%;
     transition:
@@ -67,8 +71,8 @@
       overlay var(--motion) allow-discrete;
   }
   dialog[open]::backdrop {
-    background: rgb(12 6 35 / 0.5);
-    backdrop-filter: blur(6px);
+    background: rgb(12 8 30 / 0.28);
+    backdrop-filter: blur(3px);
     @starting-style {
       background: rgb(12 6 35 / 0);
     }

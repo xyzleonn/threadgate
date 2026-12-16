@@ -29,7 +29,7 @@
 <style>
   legend {
     margin-bottom: var(--space-2);
-    font-weight: 600;
+    font-weight: 500;
   }
   .options {
     display: grid;
@@ -45,7 +45,7 @@
     justify-content: center;
     min-height: var(--touch);
     padding: var(--space-2) var(--space-4);
-    border: 2px solid transparent;
+    border: 1px solid transparent;
     border-radius: var(--radius-m);
     background: var(--sunken);
     cursor: pointer;
@@ -71,7 +71,7 @@
     pointer-events: none;
   }
   .title {
-    font-weight: 600;
+    font-weight: 500;
   }
   .text {
     font-size: var(--text-s);

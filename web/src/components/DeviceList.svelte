@@ -68,9 +68,9 @@
     place-items: center;
     width: 36px;
     height: 36px;
-    border-radius: var(--radius-s);
-    background: var(--accent-soft);
-    color: var(--accent);
+    border-radius: 50%;
+    background: var(--sunken);
+    box-shadow: inset 0 1px 0 var(--rim);
   }
   .paused .kind,
   .paused .title {

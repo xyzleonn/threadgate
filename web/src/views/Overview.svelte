@@ -86,17 +86,17 @@
 {/if}
 
 <section class="panel lock" aria-label="Schleuse">
-  <Lock {tunnel} samples={tunnel === 'running' ? app.samples : []} />
   <dl>
     <div>
-      <dt><Icon name="down" size={16} />Download</dt>
+      <dt><Icon name="down" size={14} />Download</dt>
       <dd>{status && app.live ? formatRate(status.txRate) : '–'}</dd>
     </div>
     <div>
-      <dt><Icon name="up" size={16} />Upload</dt>
+      <dt><Icon name="up" size={14} />Upload</dt>
       <dd>{status && app.live ? formatRate(status.rxRate) : '–'}</dd>
     </div>
   </dl>
+  <Lock {tunnel} samples={tunnel === 'running' ? app.samples : []} />
 </section>
 
 <section class="block">
@@ -155,7 +155,7 @@
   dl {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    padding: var(--space-4) var(--space-6);
+    padding: var(--space-6) var(--space-6) var(--space-2);
   }
   dt {
     display: flex;
@@ -165,9 +165,9 @@
     font-size: var(--text-s);
   }
   dd {
-    font-family: var(--font-display);
-    font-size: 1.625rem;
-    font-weight: 700;
+    font-size: 2rem;
+    font-weight: 300;
+    letter-spacing: -0.02em;
   }
   header {
     display: flex;

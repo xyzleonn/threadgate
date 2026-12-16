@@ -48,8 +48,9 @@
     min-height: var(--touch);
     padding: 0 var(--space-3);
     border: 1px solid var(--line-strong);
+    color: var(--text);
     border-radius: var(--radius-m);
-    background: var(--surface);
+    background: var(--sunken);
     font-size: 1rem; /* stops iOS from zooming */
   }
   input[aria-invalid] {

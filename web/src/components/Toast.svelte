@@ -13,10 +13,14 @@
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--pill);
-    background: var(--text);
-    color: var(--bg);
-    font-weight: 600;
-    box-shadow: var(--shadow);
+    background: var(--glass-strong);
+    backdrop-filter: var(--blur);
+    color: var(--text);
+    font-weight: 500;
+    box-shadow:
+      inset 0 1px 0 var(--shine),
+      inset 0 0 0 1px var(--rim),
+      var(--shadow);
     transition:
       translate var(--pop),
       opacity var(--quick);
