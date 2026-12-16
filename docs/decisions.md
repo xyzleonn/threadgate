@@ -227,3 +227,11 @@ antwortet, folgt die Entwarnung. Der Verlauf hält bis zu 30 Einträge im Arbeit
 liest Tunnel, Pfad, Serverantwort und Firewallstatus getrennt. Menüleistenwerte erscheinen nur bei
 bestätigter Verbindung. Ton und Glasfaden sind freiwillig. Der Glasfaden bleibt bei reduzierter
 Bewegung statisch. Die App verwendet den bestehenden Server-Endpunkt.
+
+## D-43 · 2026-12-16 · Übersicht nativ in der Mac-App
+
+Die Übersicht ist eine SwiftUI-Seite mit Swift Charts; Geräte und Server bleiben Web-Seiten. Sie liest
+`/api/status`, `/api/devices`, `/api/settings` und `/api/stats/traffic`, der Server bleibt unverändert.
+Die Sitzung liegt im Cookie-Speicher von WebKit, eine Anmeldung gilt also für beide Arten von Seiten.
+Das Passwort geht nur in die eine Anfrage und wird nicht gespeichert. Anfragen verlassen die App nur,
+wenn der Server über den Tunnel bestätigt ist. Jede Änderung an der Übersicht betrifft jetzt zwei Stellen.

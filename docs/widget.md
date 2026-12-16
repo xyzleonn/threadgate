@@ -7,7 +7,9 @@ Braucht macOS 26, Xcode und die WireGuard-App mit einem Tunnel namens `schleuse`
 Die App hat ein Fenster und ein Menü in der Menüleiste:
 
 - **Verbindung:** großer Knopf, Status, Server, Up-/Download, VPN-IP.
-- **Übersicht, Geräte, Server:** das Web-Panel, nur bei verbundenem Tunnel. Einmal mit dem Admin-Passwort
+- **Übersicht:** eine eigene Mac-Seite mit Live-Werten, Geräten und Verlauf. Sie nutzt dieselbe Anmeldung
+  wie die Web-Seiten.
+- **Geräte, Server:** das Web-Panel, nur bei verbundenem Tunnel. Einmal mit dem Admin-Passwort
   anmelden. Gerätedateien und Backups speicherst du über den üblichen Sichern-Dialog.
 - **Einstellungen:** Erscheinungsbild, Autostart.
 - Tabs mit **⌘1** bis **⌘5**, Verbinden und Trennen überall mit **⌃⌥V**.

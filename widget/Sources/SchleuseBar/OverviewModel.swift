@@ -1,0 +1,120 @@
+import Observation
+import SchleuseCore
+import WebKit
+
+/// Loads the overview while its page is visible. The session cookie lives in
+/// WebKit's store, so one login covers this page and the web pages.
+@MainActor
+@Observable
+final class OverviewModel {
+    enum Access { case checking, login, noAdmin, ready }
+
+    private(set) var access = Access.checking
+    private(set) var status: ServerStatus?
+    private(set) var devices = [PanelDevice]()
+    private(set) var endpoint = ""
+    /// Total rate of the last two minutes.
+    private(set) var samples = [Double]()
+    private(set) var live = true
+    private(set) var traffic: Traffic?
+    private(set) var trafficError: String?
+    private(set) var loginError: String?
+    private(set) var loggingIn = false
+    var range = TrafficRange.day
+
+    private let client = PanelClient()
+    private var store: WKHTTPCookieStore { WKWebsiteDataStore.default().httpCookieStore }
+
+    /// Plain HTTP: nothing may leave unless the tunnel carries it.
+    private var throughTunnel: Bool {
+        Model.shared.panelAvailable && Model.shared.sample?.routesToPanel == true
+    }
+
+    private func cookie() async -> String? {
+        await store.allCookies().first {
+            $0.name == PanelClient.cookieName && $0.domain == PanelOrigin.base.host()
+        }?.value
+    }
+
+    /// Every two seconds, like the web panel. Ends with the view.
+    func run() async {
+        while !Task.isCancelled {
+            await refresh()
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
+    private func refresh() async {
+        guard throughTunnel else { return }
+        guard let cookie = await cookie() else { return signedOut() }
+        do {
+            let status: ServerStatus = try await client.get("status", cookie: cookie)
+            let devices: [PanelDevice] = try await client.get("devices", cookie: cookie)
+            if endpoint.isEmpty {
+                endpoint = try await (client.get("settings", cookie: cookie) as PanelSettings).endpoint
+            }
+            guard !Task.isCancelled else { return }
+            self.status = status
+            self.devices = devices
+            samples = Array((samples + [status.rxRate + status.txRate]).suffix(60))
+            access = .ready
+            live = true
+        } catch PanelError.signedOut {
+            signedOut()
+        } catch PanelError.noAdmin {
+            access = .noAdmin
+        } catch {
+            guard !Task.isCancelled else { return }
+            live = false
+            if access == .checking { access = .ready }
+        }
+    }
+
+    func loadTraffic() async {
+        traffic = nil
+        trafficError = nil
+        while !Task.isCancelled {
+            if throughTunnel, let cookie = await cookie() {
+                do {
+                    let loaded: Traffic = try await client.get("stats/traffic?range=\(range.rawValue)", cookie: cookie)
+                    guard !Task.isCancelled else { return }
+                    traffic = loaded
+                    trafficError = nil
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    trafficError = "Der Verlauf konnte nicht geladen werden."
+                }
+            }
+            try? await Task.sleep(for: .seconds(traffic == nil ? 2 : 30))
+        }
+    }
+
+    func login(password: String) async {
+        guard throughTunnel, !loggingIn else { return }
+        loggingIn = true
+        loginError = nil
+        defer { loggingIn = false }
+        do {
+            await store.setCookie(try await client.login(password: password))
+            // The web pages load again and find the new session.
+            PanelWeb.stop()
+            access = .checking
+            await refresh()
+        } catch PanelError.server(let message) {
+            loginError = message
+        } catch PanelError.noAdmin {
+            access = .noAdmin
+        } catch {
+            loginError = "Keine Verbindung zum Server."
+        }
+    }
+
+    private func signedOut() {
+        status = nil
+        devices = []
+        endpoint = ""
+        samples = []
+        traffic = nil
+        access = .login
+    }
+}

@@ -74,7 +74,7 @@ private func sample(interface: String) -> TunnelSample? {
 
 /// Asks the server through the tunnel whether it is there. Returns the round
 /// trip in milliseconds. No login, no data about this Mac.
-private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+final class NoRedirect: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
         completionHandler(nil)
