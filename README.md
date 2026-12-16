@@ -112,3 +112,7 @@ cd web && npm run e2e # End-to-End-Tests (Chromium und WebKit)
 
 Login lokal: `schleuse-entwicklung` (D-16). `serve -mock -demo` zeigt ein Beispielgerät mit Traffic.
 Außerdem: [API](docs/api.md), [Datenmodell](docs/data-model.md), [Entscheidungen](docs/decisions.md).
+
+## Lizenz
+
+[MIT](LICENSE)
