@@ -102,3 +102,10 @@ Die Ansichten 7 T und 30 T fassen Stunden nach Kalendertagen in `time.Local` des
 ## D-23 · 2026-12-15 · QR-Code mit `rsc.io/qr`
 
 Die Bibliothek ist klein, hat keine Abhängigkeiten, ist BSD-lizenziert und seit Jahren stabil. Das SVG wird selbst erzeugt: ein einziger `<path>`, schwarz auf weiß, ohne Skripte oder Styles. Getestet wird mit einem unabhängigen Decoder (`gozxing`, nur in Tests), einmal auch am echten SVG, das macOS gerendert hat.
+
+## D-24 · 2026-12-16 · Design-System
+
+Eigene CSS-Tokens in `web/src/app.css`, Systemschrift, eine Akzentfarbe (Kanalblau). Hell und dunkel sind getrennt gewählt.
+Die Schleuse ist von oben gezeichnet; geschlossene Torflügel stehen als flaches V wie bei einer echten Schleuse.
+Keine Inline-Styles und keine Svelte-Transitions, weil die CSP `style-src 'self'` vorschreibt. Navigation über `location.hash`,
+ohne Router-Bibliothek. Eigene SVG-Icons statt Icon-Paket. Klassennamen dürfen nicht wie Tailwind-Utilities heißen.

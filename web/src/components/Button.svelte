@@ -1,0 +1,80 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import type { HTMLButtonAttributes } from 'svelte/elements';
+  import Icon, { type IconName } from './Icon.svelte';
+
+  let {
+    variant = 'secondary',
+    icon,
+    busy = false,
+    children,
+    disabled,
+    ...rest
+  }: HTMLButtonAttributes & {
+    variant?: 'primary' | 'secondary' | 'quiet' | 'danger';
+    icon?: IconName;
+    busy?: boolean;
+    children: Snippet;
+  } = $props();
+</script>
+
+<button type="button" class={variant} disabled={disabled || busy} aria-busy={busy} {...rest}>
+  {#if busy}<span class="spinner" aria-hidden="true"></span>{:else if icon}<Icon name={icon} />{/if}
+  {@render children()}
+</button>
+
+<style>
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--touch);
+    padding: 0 var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-m);
+    font-weight: 550;
+    white-space: nowrap;
+    transition:
+      background var(--motion),
+      border-color var(--motion);
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .primary {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+  .secondary {
+    background: var(--surface);
+    border-color: var(--line-strong);
+  }
+  .quiet:hover:enabled,
+  .secondary:hover:enabled {
+    background: var(--sunken);
+  }
+  .danger {
+    background: var(--surface);
+    border-color: var(--bad);
+    color: var(--bad);
+  }
+  .danger:hover:enabled {
+    background: var(--bad-soft);
+  }
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 700ms linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+</style>
