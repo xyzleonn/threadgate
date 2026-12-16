@@ -24,7 +24,7 @@
 
 <main>
   <div class="panel card">
-    <h1>Schleuse</h1>
+    <h1>Threadgate</h1>
     {#if app.auth === 'checking'}
       <p class="muted" role="status">Verbinde …</p>
     {:else if app.auth === 'offline'}

@@ -3,6 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key><string>local.schleuse.bar</string>
+  <key>CFBundleDisplayName</key><string>Threadgate</string>
   <key>CFBundleName</key><string>Schleuse</string>
   <key>CFBundleExecutable</key><string>Schleuse</string>
   <key>CFBundlePackageType</key><string>APPL</string>

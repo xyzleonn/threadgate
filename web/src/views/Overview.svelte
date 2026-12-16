@@ -72,7 +72,7 @@
 
 {#if !app.live}
   <div class="block">
-    <Banner tone="bad" title="Keine Verbindung zu Schleuse">
+    <Banner tone="bad" title="Keine Verbindung zu Threadgate">
       Die Werte sind nicht aktuell. Prüfe, ob dein VPN verbunden ist.
     </Banner>
   </div>

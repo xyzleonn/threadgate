@@ -64,7 +64,7 @@
   </a>
   <div class="shell">
     <header class="chrome top">
-      <p class="brand">Schleuse</p>
+      <p class="brand">Threadgate</p>
       <button type="button" class="search" onclick={() => (app.palette = true)}>
         <Icon name="search" />Befehle<kbd>⌘K</kbd>
       </button>

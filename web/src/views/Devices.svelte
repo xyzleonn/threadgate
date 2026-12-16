@@ -26,7 +26,7 @@
 {/if}
 {#if !app.live}
   <div class="gap">
-    <Banner tone="bad" title="Keine Verbindung zu Schleuse">
+    <Banner tone="bad" title="Keine Verbindung zu Threadgate">
       Die Liste ist nicht aktuell. Prüfe, ob dein VPN verbunden ist.
     </Banner>
   </div>

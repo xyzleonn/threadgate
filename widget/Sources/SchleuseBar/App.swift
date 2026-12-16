@@ -23,7 +23,7 @@ struct SchleuseBarApp: App {
     }
 
     var body: some Scene {
-        Window("Schleuse", id: "main") {
+        Window("Threadgate", id: "main") {
             MainWindow(model: model)
                 // In the Dock while the window is open, only in the menu bar otherwise.
                 .onAppear { NSApp.setActivationPolicy(.regular) }
@@ -37,7 +37,7 @@ struct SchleuseBarApp: App {
             PanelView(model: model)
         } label: {
             Image(systemName: model.phase.menuSymbol)
-                .accessibilityLabel("Schleuse, \(PhaseStyle(model.phase).title)")
+                .accessibilityLabel("Threadgate, \(PhaseStyle(model.phase).title)")
         }
         .menuBarExtraStyle(.window)
     }
@@ -87,7 +87,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
             sender.activate()
             let alert = NSAlert()
             alert.messageText = active == true ? "Kill Switch ist aktiv" : "Status des Kill Switch unbekannt"
-            alert.informativeText = "Wenn du die Sperre behältst, kann dein Internet ohne VPN gesperrt bleiben. Öffne Schleuse erneut, um die Sperre aufzuheben."
+            alert.informativeText = "Wenn du die Sperre behältst, kann dein Internet ohne VPN gesperrt bleiben. Öffne Threadgate erneut, um die Sperre aufzuheben."
             alert.addButton(withTitle: "Sperre behalten")
             alert.addButton(withTitle: "Sperre aufheben")
             alert.addButton(withTitle: "Abbrechen").keyEquivalent = "\u{1b}"
@@ -100,7 +100,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
                 if !quit {
                     let failure = NSAlert()
                     failure.messageText = "Die Sperre konnte nicht sicher aufgehoben werden."
-                    failure.informativeText = "Schleuse bleibt geöffnet. Prüfe den Kill Switch."
+                    failure.informativeText = "Threadgate bleibt geöffnet. Prüfe den Kill Switch."
                     failure.runModal()
                 }
             default:

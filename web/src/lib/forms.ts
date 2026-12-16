@@ -16,7 +16,7 @@ export const modes: { value: Mode; label: string; text: string }[] = [
   },
   {
     value: 'vpn_only',
-    label: 'Nur Heimnetz der Schleuse',
+    label: 'Nur Heimnetz von Threadgate',
     text: 'Nur das VPN-Netz. Alles andere geht den normalen Weg.',
   },
 ];

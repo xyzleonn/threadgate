@@ -14,7 +14,7 @@ struct SettingsView: View {
                     .labelsHidden()
                     .frame(width: 180)
                 }
-                row("power", "Beim Anmelden starten", model.launchError ?? "Schleuse startet in der Menüleiste.") {
+                row("power", "Beim Anmelden starten", model.launchError ?? "Threadgate startet in der Menüleiste.") {
                     Toggle("Beim Anmelden starten", isOn: Binding(get: { model.launchAtLogin }, set: model.setLaunchAtLogin))
                         .toggleStyle(.switch)
                         .labelsHidden()

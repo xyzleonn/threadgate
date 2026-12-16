@@ -188,7 +188,7 @@
   <div><a class="download" href="/api/backup" download>Backup herunterladen</a></div>
   {#if settings}
     <p class="muted small">
-      Schleuse {settings.version}, Netz {settings.network.ipv4} und {settings.network.ipv6}
+      Threadgate {settings.version}, Netz {settings.network.ipv4} und {settings.network.ipv6}
     </p>
   {/if}
 </section>

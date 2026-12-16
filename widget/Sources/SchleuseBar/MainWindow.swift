@@ -68,7 +68,7 @@ struct MainWindow: View {
                 .frame(width: 26, height: 26)
                 .background(Theme.accent, in: .rect(cornerRadius: 7))
                 .accessibilityHidden(true)
-            Text("Schleuse").font(.headline).foregroundStyle(Theme.text)
+            Text("Threadgate").font(.headline).foregroundStyle(Theme.text)
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
