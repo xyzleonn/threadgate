@@ -38,7 +38,7 @@ struct SchleuseBarApp: App {
             PanelView(model: model)
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: model.phase.menuSymbol)
+                Image(nsImage: model.phase.menuMark.image)
                 if let metric = model.menuMetric {
                     Text(metric).monospacedDigit()
                 }

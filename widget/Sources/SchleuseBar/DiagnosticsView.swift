@@ -3,6 +3,7 @@ import SwiftUI
 
 struct DiagnosticsView: View {
     let model: Model
+    var inMenu = false
     @State private var request = 0
     @State private var checking = false
     @State private var result: Report?
@@ -20,20 +21,18 @@ struct DiagnosticsView: View {
             if let result {
                 Text(result.date, format: .dateTime.hour().minute().second())
                     .monospacedDigit()
+                    .foregroundStyle(Theme.secondary)
+                    .padding(.horizontal, inMenu ? 8 : 0)
                 row("Tunnel laut macOS", tunnelLabel(result.tunnel))
                 row("Pfad zum Panel", result.route.map { $0 ? "Über VPN" : "Unbestätigt" } ?? "Nicht geprüft")
                 row("Antwort vom Server", responseLabel(result))
                 row("Kill Switch", firewallLabel(result))
             }
-            Button {
-                checking = true
-                result = nil
-                request += 1
-            } label: {
-                Label(checking ? "Prüfe …" : "Verbindung prüfen", systemImage: "stethoscope")
+            if inMenu {
+                button.buttonStyle(MenuRow())
+            } else {
+                button.buttonStyle(.glass)
             }
-            .buttonStyle(.glass)
-            .disabled(checking)
         }
         .font(.callout)
         .foregroundStyle(Theme.text)
@@ -53,12 +52,29 @@ struct DiagnosticsView: View {
         }
     }
 
+    private var button: some View {
+        Button {
+            checking = true
+            result = nil
+            request += 1
+        } label: {
+            let title = checking ? "Prüfe …" : "Verbindung prüfen"
+            if inMenu {
+                MenuLabel(title: title, icon: "stethoscope")
+            } else {
+                Label(title, systemImage: "stethoscope")
+            }
+        }
+        .disabled(checking)
+    }
+
     private func row(_ title: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title).foregroundStyle(Theme.secondary)
             Spacer()
             Text(value).multilineTextAlignment(.trailing)
         }
+        .padding(.horizontal, inMenu ? 8 : 0)
         .accessibilityElement(children: .combine)
     }
 

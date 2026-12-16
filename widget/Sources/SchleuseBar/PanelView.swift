@@ -8,26 +8,8 @@ struct PanelView: View {
 
     var body: some View {
         let style = PhaseStyle(model.phase)
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Circle().fill(style.colour).frame(width: 9, height: 9)
-                Text(style.title).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
-                Spacer()
-                if let since = model.since {
-                    TimelineView(.periodic(from: since, by: 1)) { context in
-                        Text(formatDuration(context.date.timeIntervalSince(since)))
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.secondary)
-                    }
-                }
-            }
-            .accessibilityElement(children: .combine)
-            if model.phase == .missing || model.phase == .unreachable || model.phase == .failed {
-                Text(style.hint)
-                    .font(.callout)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            header(style)
             if let error = model.operationError {
                 Text(error).font(.callout).foregroundStyle(Theme.danger)
             }
@@ -35,45 +17,111 @@ struct PanelView: View {
                 Text(error).font(.callout).foregroundStyle(Theme.danger)
             }
             if model.blocked {
-                Text("Kill Switch: Internet gesperrt.").font(.callout).foregroundStyle(Theme.danger)
-                Button("Sperre aufheben", action: model.liftBlock).buttonStyle(MenuAction()).disabled(model.busy)
+                HStack {
+                    Text("Internet durch Kill Switch gesperrt.")
+                        .font(.callout).foregroundStyle(Theme.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Aufheben", action: model.liftBlock).buttonStyle(.glass).disabled(model.busy)
+                }
             }
             if model.phase != .missing {
-                HStack(spacing: 8) {
-                    rate("Download", "arrow.down", model.rates?.down)
-                    rate("Upload", "arrow.up", model.rates?.up)
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        rate("Download", "arrow.down", model.rates?.down)
+                        rate("Upload", "arrow.up", model.rates?.up)
+                    }
+                    if model.trafficThread {
+                        TrafficThread(pulse: model.trafficPulse, active: model.panelAvailable)
+                            .padding(.horizontal, 12)
+                    }
+                    Divider().padding(.horizontal, 12)
+                    killRow
                 }
-                if model.trafficThread {
-                    TrafficThread(pulse: model.trafficPulse, active: model.panelAvailable)
-                }
-                Button(action: model.toggle) {
-                    Text(style.action)
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(Color(red: 0.1, green: 0.32, blue: 0.76), in: Capsule())
-                }
-                .buttonStyle(ControlFeedback())
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .accessibilityValue(style.title)
-                .disabled(model.quitting || model.busy || model.state == .connecting || model.state == .disconnecting)
-                .help(model.shortcutAvailable ? "Tastenkürzel: ⌃⌥V" : "Tastenkürzel nicht verfügbar")
+                .card(radius: 14)
             }
-            DiagnosticsView(model: model)
-            HStack {
-                Button("Fenster öffnen") {
+            VStack(alignment: .leading, spacing: 0) {
+                DiagnosticsView(model: model, inMenu: true)
+                Divider().padding(.horizontal, 8).padding(.vertical, 4)
+                Button {
                     openWindow(id: "main")
                     NSApp.activate()
+                } label: {
+                    MenuLabel(title: "Threadgate öffnen", icon: "macwindow", shortcut: "⌘O")
                 }
-                Spacer()
-                Button("Beenden") { NSApp.terminate(nil) }
+                .keyboardShortcut("o")
+                Button {
+                    NSApp.terminate(nil)
+                } label: {
+                    MenuLabel(title: "Beenden", icon: "power", shortcut: "⌘Q")
+                }
+                .keyboardShortcut("q")
             }
-            .buttonStyle(MenuAction())
+            .buttonStyle(MenuRow())
         }
-        .padding(16)
-        .frame(width: 316)
+        .padding(12)
+        .frame(width: 304)
         .background(Backdrop())
-        .tint(Theme.accentText)
+        .tint(Theme.accent)
+    }
+
+    private func header(_ style: PhaseStyle) -> some View {
+        HStack(spacing: 10) {
+            Image(nsImage: model.phase.menuMark.image)
+                .renderingMode(.template)
+                .resizable()
+                .frame(width: 24, height: 20)
+                .foregroundStyle(model.phase == .disconnected ? Theme.secondary : style.colour)
+                .frame(width: 36, height: 36)
+                .background(style.colour.opacity(0.14), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(style.title).font(.headline).foregroundStyle(Theme.text)
+                subtitle(style).font(.caption).foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 8)
+            Toggle("VPN", isOn: Binding(
+                get: { model.state == .connected || model.state == .connecting },
+                set: { _ in model.toggle() }))
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .disabled(model.phase == .missing || model.quitting || model.busy
+                    || model.state == .connecting || model.state == .disconnecting)
+                .help(model.shortcutAvailable ? "Tastenkürzel: ⌃⌥V" : "Tastenkürzel nicht verfügbar")
+                .accessibilityLabel(style.action)
+                .accessibilityValue(style.title)
+        }
+        .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder private func subtitle(_ style: PhaseStyle) -> some View {
+        if case .secured(let ms) = model.phase, let since = model.since {
+            TimelineView(.periodic(from: since, by: 1)) { context in
+                Text("\(ms) ms · seit \(formatDuration(context.date.timeIntervalSince(since)))")
+                    .monospacedDigit()
+            }
+        } else {
+            Text(style.hint)
+        }
+    }
+
+    private var killRow: some View {
+        HStack(spacing: 8) {
+            Image(systemName: model.killActive ? "lock.fill" : "lock.open")
+                .foregroundStyle(model.killActive ? Theme.success : Theme.secondary)
+                .frame(width: 16)
+                .accessibilityHidden(true)
+            Text("Kill Switch").font(.callout).foregroundStyle(Theme.text)
+            Spacer()
+            Toggle("Kill Switch", isOn: $model.killSwitch)
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .labelsHidden()
+                .disabled(!model.killInstalled || model.busy || model.quitting)
+        }
+        .padding(12)
     }
 
     private func rate(_ label: String, _ icon: String, _ value: Double?) -> some View {
@@ -86,19 +134,44 @@ struct PanelView: View {
                 .foregroundStyle(Theme.text)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .card(radius: 16)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
     }
 }
 
-private struct MenuAction: ButtonStyle {
+struct MenuLabel: View {
+    let title: String
+    let icon: String
+    var shortcut = ""
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon).frame(width: 16).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+            Text(title)
+            Spacer()
+            Text(shortcut).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+        }
+    }
+}
+
+/// A plain menu line that lights up under the pointer.
+struct MenuRow: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovered = false
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .font(.callout)
             .foregroundStyle(Theme.text)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 32)
-            .background(configuration.isPressed ? Theme.accent.opacity(0.20) : Theme.glass, in: Capsule())
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+            .background(
+                Theme.accent.opacity(!enabled ? 0 : configuration.isPressed ? 0.26 : hovered ? 0.16 : 0),
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .contentShape(.rect)
+            .opacity(enabled ? 1 : 0.5)
+            .onHover { hovered = $0 }
     }
 }
 
@@ -109,7 +182,7 @@ private struct TrafficThread: View {
 
     var body: some View {
         Capsule()
-            .fill(Theme.secondary.opacity(0.18))
+            .fill(.clear)
             .overlay {
                 if active && !reduceMotion {
                     Capsule()
@@ -123,7 +196,7 @@ private struct TrafficThread: View {
                         }
                 }
             }
-            .frame(height: 3)
+            .frame(height: 2)
             .accessibilityHidden(true)
     }
 }

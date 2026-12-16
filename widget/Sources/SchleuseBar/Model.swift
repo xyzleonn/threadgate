@@ -147,7 +147,9 @@ final class Model {
         } catch {
             refreshLoginStatus()
             if launchAtLogin != enabled && launchError == nil {
-                launchError = "Autostart ließ sich nicht ändern."
+                let cause = error as NSError
+                NSLog("login item: %@ %ld, status %ld", cause.domain, cause.code, SMAppService.mainApp.status.rawValue)
+                launchError = "Autostart ließ sich nicht ändern (Fehler \(cause.code): \(cause.localizedDescription))"
             }
         }
     }

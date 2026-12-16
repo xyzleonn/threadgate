@@ -42,13 +42,18 @@ public func parseRemoteAddress(_ output: String) -> String? {
     return nil
 }
 
+/// The shape of the menu bar icon.
+public enum MenuMark: Sendable, Equatable {
+    case secured, idle, busy, problem
+}
+
 extension ConnectionPhase {
-    public var menuSymbol: String {
+    public var menuMark: MenuMark {
         switch self {
-        case .secured: "lock.shield.fill"
-        case .checking, .connecting, .disconnecting: "ellipsis.circle"
-        case .failed, .unreachable, .missing: "exclamationmark.triangle"
-        case .disconnected: "lock.open"
+        case .secured: .secured
+        case .checking, .connecting, .disconnecting: .busy
+        case .failed, .unreachable, .missing: .problem
+        case .disconnected: .idle
         }
     }
 }

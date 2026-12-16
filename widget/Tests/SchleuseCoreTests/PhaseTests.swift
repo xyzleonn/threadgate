@@ -45,9 +45,9 @@ private func phase(
     }
 }
 
-@Test func onlyVerifiedConnectionsShowClosedLock() {
+@Test func onlyVerifiedConnectionsShowTheSecuredMark() {
     for state: ConnectionPhase in [.checking, .unreachable, .missing, .connecting, .disconnecting, .failed, .disconnected] {
-        #expect(state.menuSymbol != ConnectionPhase.secured(latency: 1).menuSymbol)
+        #expect(state.menuMark != ConnectionPhase.secured(latency: 1).menuMark)
     }
 }
 
