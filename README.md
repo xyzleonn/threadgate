@@ -16,7 +16,7 @@ make build   # Linux-Binary mit eingebettetem Panel → bin/
 make help    # alle Befehle
 ```
 
-`make dev` braucht weder root noch WireGuard. Das Backend nutzt dann einen Mock mit einem Beispiel-Notfallgerät und simuliertem Traffic. Login lokal: `schleuse-entwicklung` (D-16). Lokale Daten liegen in `.dev/` (nicht in Git, `make clean` löscht sie).
+`make dev` braucht weder root noch WireGuard. Das Backend nutzt dann eine Attrappe ohne Geräte; mit `serve -mock -demo` gibt es ein Beispielgerät und simulierten Traffic. Login lokal: `schleuse-entwicklung` (D-16). Lokale Daten liegen in `.dev/` (nicht in Git, `make clean` löscht sie).
 
 Die API ist in [docs/api.md](docs/api.md) beschrieben, die CLI zeigt `schleuse help`.
 
