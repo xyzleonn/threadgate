@@ -113,6 +113,8 @@ func serve(args []string, stderr io.Writer) error {
 	net6 := fs.String("net6", defaultNet6, "IPv6-Netz des VPN (/64)")
 	endpoint := fs.String("endpoint", "",
 		"Server-Adresse für Client-Configs (host:port); im Panel änderbar")
+	manualName := fs.String("emergency-name", os.Getenv("SCHLEUSE_EMERGENCY_NAME"),
+		"Name des Notfall-Geräts aus wg0.conf im Panel")
 	mock := fs.Bool("mock", false, "WireGuard simulieren (Entwicklung, kein root nötig)")
 	demo := fs.Bool("demo", false, "mit -mock: ein Beispielgerät und Traffic simulieren")
 	if err := fs.Parse(args); err != nil {
@@ -186,7 +188,8 @@ func serve(args []string, stderr io.Writer) error {
 	if has, err := authSvc.HasAdmin(ctx); err == nil && !has {
 		logger.Warn("Es gibt noch kein Admin-Konto. Anlegen mit: schleuse admin init -db " + *dbPath)
 	}
-	peerSvc := peers.New(peers.Options{Store: st, WG: wgi, Network: network, Defaults: defaults, Logger: logger})
+	peerSvc := peers.New(peers.Options{Store: st, WG: wgi, Network: network, Defaults: defaults, Logger: logger,
+		FirstManualName: *manualName})
 	collector := stats.New(st, wgi, nil, logger)
 	peerSvc.SetRates(collector)
 

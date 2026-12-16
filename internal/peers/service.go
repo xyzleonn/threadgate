@@ -53,13 +53,14 @@ type RateSource interface {
 // allocation trivially race-free inside the process. The UNIQUE constraint
 // on devices.host is the backstop for anything outside it.
 type Service struct {
-	st       *store.Store
-	wg       wg.Interface
-	net      Network
-	defaults store.Settings
-	now      func() time.Time
-	log      *slog.Logger
-	rates    RateSource
+	firstManualName string
+	st              *store.Store
+	wg              wg.Interface
+	net             Network
+	defaults        store.Settings
+	now             func() time.Time
+	log             *slog.Logger
+	rates           RateSource
 
 	mu sync.Mutex
 }
@@ -73,6 +74,9 @@ type Options struct {
 	Now      func() time.Time
 	Logger   *slog.Logger
 	Rates    RateSource // optional
+	// FirstManualName names the manual peer with the lowest address, the
+	// emergency device from the server setup.
+	FirstManualName string
 }
 
 // New returns a Service.
@@ -80,12 +84,15 @@ func New(o Options) *Service {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
+	if o.FirstManualName == "" {
+		o.FirstManualName = "Notfall-Gerät"
+	}
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
 	return &Service{
 		st: o.Store, wg: o.WG, net: o.Network, defaults: o.Defaults,
-		now: o.Now, log: o.Logger, rates: o.Rates,
+		now: o.Now, log: o.Logger, rates: o.Rates, firstManualName: o.FirstManualName,
 	}
 }
 
@@ -166,7 +173,7 @@ func (s *Service) List(ctx context.Context) ([]DeviceView, error) {
 	// which the kernel lists the peers.
 	slices.SortFunc(manual, func(a, b DeviceView) int { return a.IPv4.Compare(b.IPv4) })
 	for i := range manual {
-		manual[i].Name = "Notfall-Gerät"
+		manual[i].Name = s.firstManualName
 		if i > 0 {
 			manual[i].Name = fmt.Sprintf("Manuelles Gerät %d", i+1)
 		}

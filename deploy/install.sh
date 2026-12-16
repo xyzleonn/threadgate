@@ -95,7 +95,9 @@ if [ -n "$endpoint" ]; then
   if $dry; then
     say "  würde schreiben: $envfile (SCHLEUSE_ENDPOINT=$endpoint)"
   else
-    printf 'SCHLEUSE_ENDPOINT=%s\n' "$endpoint" >"$envfile"
+    # Keep whatever else was added to the file.
+    other=$(grep -v '^SCHLEUSE_ENDPOINT=' "$envfile" 2>/dev/null || true)
+    { printf 'SCHLEUSE_ENDPOINT=%s\n' "$endpoint"; [ -z "$other" ] || printf '%s\n' "$other"; } >"$envfile"
   fi
 fi
 

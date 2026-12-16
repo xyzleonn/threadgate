@@ -516,6 +516,21 @@ func TestManualPeersAreNamedByAddress(t *testing.T) {
 	}
 }
 
+func TestFirstManualPeerCanBeNamed(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	e.svc = New(Options{Store: e.st, WG: e.mock, Network: e.svc.Network(), FirstManualName: "MacBook Air"})
+	_ = e.mock.UpsertPeer(ctx, emergencyPeer(t))
+
+	list, err := e.svc.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].Name != "MacBook Air" {
+		t.Errorf("manual peers %+v", list)
+	}
+}
+
 func TestSecretsNeverLogged(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()

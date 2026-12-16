@@ -48,6 +48,12 @@ release v2 0
 "$tmp/release/install.sh" >/dev/null
 installed v2 || fail "v2 fehlt"
 
+# A new endpoint must not drop other settings.
+echo 'SCHLEUSE_EMERGENCY_NAME=MacBook Air' >>"$ROOT/etc/schleuse/schleuse.env"
+"$tmp/release/install.sh" --endpoint 203.0.113.11:51820 >/dev/null
+grep -q '^SCHLEUSE_ENDPOINT=203.0.113.11:51820$' "$ROOT/etc/schleuse/schleuse.env" || fail "neuer Endpunkt"
+grep -q '^SCHLEUSE_EMERGENCY_NAME=MacBook Air$' "$ROOT/etc/schleuse/schleuse.env" || fail "Einstellung verloren"
+
 release v3 1
 "$tmp/release/install.sh" >/dev/null 2>&1 && fail "kaputtes Update meldet Erfolg"
 installed v2 || fail "kein Rollback auf v2"
