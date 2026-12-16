@@ -96,6 +96,8 @@ struct MainWindow: View {
                 .accessibilityAddTraits(tab == item ? .isSelected : [])
             }
         }
+        // No system focus box: the capsule already marks the tab, ⌘1–5 switch.
+        .focusEffectDisabled()
         .padding(5)
         .background(Theme.glass, in: Capsule())
         .glassEffect(.regular, in: .capsule)
