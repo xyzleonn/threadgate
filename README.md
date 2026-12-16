@@ -1,13 +1,14 @@
-# Schleuse
+# Threadgate
 
-Ein eigener VPN auf WireGuard-Basis: ein gehärteter Server, ein ruhiges Web-Panel und eine
-Menüleisten-App für den Mac. Für eine Person, auf einem kleinen eigenen Server.
+Ein eigener VPN auf WireGuard-Basis: ein gehärteter Server, ein Web-Panel und eine native App für den
+Mac. Für eine Person, auf einem kleinen eigenen Server. Im Code und auf dem Server heißt das Projekt
+`schleuse`.
 
-![Übersicht am Desktop](docs/img/desktop.png)
+<img src="docs/img/verbindung.png" width="380" alt="Mac-App: Verbindung mit Kill Switch"> <img src="docs/img/uebersicht.png" width="380" alt="Mac-App: Übersicht mit Traffic und Verlauf">
 
-<img src="docs/img/phone.png" width="300" alt="Übersicht am Handy">
+<img src="docs/img/geraete.png" width="380" alt="Mac-App: Geräteliste"> <img src="docs/img/server.png" width="380" alt="Mac-App: Server-Einstellungen">
 
-Die Bilder zeigen Beispieldaten.
+Adressen sind in den Bildern geschwärzt.
 
 ## Was es kann
 
@@ -15,7 +16,12 @@ Die Bilder zeigen Beispieldaten.
 - aktive Geräte und Traffic live sehen, Verlauf über 24 Stunden, 7 und 30 Tage
 - Geräte pausieren, neu einrichten oder löschen
 - tägliches Backup, Updates mit automatischem Zurückrollen
+- alles auch nativ in der Mac-App: Verbindung, Übersicht, Geräte und Server
+- Kill Switch am Mac, Meldungen bei Unterbrechungen, Start beim Anmelden
 - VPN am Mac über die Menüleiste oder **⌃⌥V** schalten
+
+Den Tunnel selbst betreibt die offizielle WireGuard-App. Die Mac-App schaltet ihn und zeigt, ob der
+Server durch ihn antwortet.
 
 ## Neu aufsetzen
 
@@ -101,7 +107,7 @@ Zusätzlich `golangci-lint` 2.x.
 make dev              # Backend mit simuliertem WireGuard + Panel → http://127.0.0.1:5173
 make check            # Format, Lint, Typen, Tests, Build, Installationstest
 cd web && npm run e2e # End-to-End-Tests (Chromium und WebKit)
-./widget/install.sh   # Mac-App bauen und installieren
+./widget/install.sh   # Mac-App bauen und installieren (macOS 26, Xcode)
 ```
 
 Login lokal: `schleuse-entwicklung` (D-16). `serve -mock -demo` zeigt ein Beispielgerät mit Traffic.
