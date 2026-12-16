@@ -159,5 +159,6 @@ als Test, Kurzmeldungen werden vorgelesen, abgebrochene Anfragen sind kein Fehle
 
 Server geprüft (nur lesend): SSH nur mit Key, Dienst nur mit `CAP_NET_ADMIN` (`systemd-analyze security` 1,6),
 Datenbank und Backups 0600, Firewall Standard `drop`, keine Schlüssel in den Logs, keine offenen Updates.
-`govulncheck` 1.11.0 und `npm audit`: keine bekannten Lücken. Offen: `X11Forwarding no` steht in der Vorlage,
-ist auf dem Server noch nicht angewendet.
+`govulncheck` 1.11.0 und `npm audit`: keine bekannten Lücken. `X11Forwarding no` ist seit dem
+selben Tag auch auf dem Server aktiv. Langsamerer Upload: keine Änderung am Server, MTU und CPU sind nicht die
+Ursache.

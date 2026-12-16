@@ -71,12 +71,15 @@ Menüleisten-App: [docs/widget.md](docs/widget.md).
 
 ## Geschwindigkeit
 
-Gemessen mit `networkQuality` am Mac, je zwei Läufe (2026-12-16), also nur ein grober Anhaltspunkt:
+Upload mit `networkQuality` am Mac im WLAN, fünf Paare abwechselnd (2026-12-16), Median:
 
-| | Download | Upload | Latenz |
-|---|---|---|---|
-| ohne VPN | 73–90 Mbit/s | 77–82 Mbit/s | 23 ms |
-| mit VPN | 58–86 Mbit/s | 47 Mbit/s | 40 ms |
+| | Upload | Latenz |
+|---|---|---|
+| ohne VPN | 76 Mbit/s | 24 ms |
+| mit VPN | 58 Mbit/s | 43 ms |
+
+Die Werte schwanken stark (ohne VPN 40 bis 83 Mbit/s). Der Server selbst ist nicht die Grenze: Er lädt mit
+mehreren hundert Mbit/s hoch.
 
 ## Grenzen
 
