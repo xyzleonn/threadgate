@@ -46,6 +46,7 @@ const (
 // RateSource provides live transfer rates in bytes per second.
 type RateSource interface {
 	Rates(key wg.Key) (rx, tx float64)
+	ReplacePeer(id int64, replace func() error) error
 }
 
 // Service is the device manager. All mutations and reconciles are
@@ -430,29 +431,37 @@ func (s *Service) Reissue(ctx context.Context, id int64, mode string) (DeviceVie
 
 	var row store.Device
 	var oldKey wg.Key
-	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
-		row, err = store.GetDevice(ctx, tx, id)
-		if err != nil {
-			return err
-		}
-		if oldKey, _, err = rowKeys(row); err != nil {
-			return err
-		}
-		row.PublicKey, row.PresharedKey = priv.PublicKey().String(), psk.String()
-		if mode != "" {
-			row.Mode = mode
-		}
-		if err := store.UpdateDevice(ctx, tx, row, s.now()); err != nil {
-			return err
-		}
-		if err := store.SaveCounterState(ctx, tx, row.ID, store.Counters{}, s.now()); err != nil {
-			return err
-		}
-		if row.Paused {
-			return nil // stays out of wg0 until resumed
-		}
-		return s.upsert(ctx, priv.PublicKey(), psk, row.Host)
-	})
+	replace := func() error {
+		return s.st.Tx(ctx, func(tx *sql.Tx) error {
+			row, err = store.GetDevice(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			if oldKey, _, err = rowKeys(row); err != nil {
+				return err
+			}
+			row.PublicKey, row.PresharedKey = priv.PublicKey().String(), psk.String()
+			row.LastHandshakeAt = time.Time{}
+			if mode != "" {
+				row.Mode = mode
+			}
+			if err := store.UpdateDevice(ctx, tx, row, s.now()); err != nil {
+				return err
+			}
+			if err := store.SaveCounterState(ctx, tx, row.ID, store.Counters{}, s.now()); err != nil {
+				return err
+			}
+			if row.Paused {
+				return nil // stays out of wg0 until resumed
+			}
+			return s.upsert(ctx, priv.PublicKey(), psk, row.Host)
+		})
+	}
+	if s.rates != nil {
+		err = s.rates.ReplacePeer(id, replace)
+	} else {
+		err = replace()
+	}
 	if err != nil {
 		return DeviceView{}, Setup{}, err
 	}

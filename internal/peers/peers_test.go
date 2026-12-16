@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"schleuse/internal/stats"
 	"schleuse/internal/store"
 	"schleuse/internal/wg"
 )
@@ -349,7 +350,7 @@ func TestReissue(t *testing.T) {
 		t.Error("new key not on wg0")
 	}
 	if setup.Config == oldSetup.Config || !strings.Contains(setup.Config, "AllowedIPs = 10.66.0.0/24, fdd2:8840:f04b::/64") {
-		t.Errorf("new config wrong:\n%s", setup.Config)
+		t.Error("new config wrong:")
 	}
 }
 
@@ -590,7 +591,7 @@ func TestSettingsValidation(t *testing.T) {
 	}
 	_, setup := e.create(t, "x")
 	if !strings.Contains(setup.Config, "MTU = 1380") || !strings.Contains(setup.Config, "Endpoint = vpn.example.org:51820") {
-		t.Errorf("settings not used in config:\n%s", setup.Config)
+		t.Error("settings not used in config:")
 	}
 	ipv6, _ := e.svc.SaveSettings(ctx, SettingsPatch{Endpoint: str("[2001:db8::1]:51820")})
 	if ipv6.Endpoint != "[2001:db8::1]:51820" {
@@ -606,4 +607,41 @@ func configValue(cfg, key string) string {
 		}
 	}
 	return "\x00missing"
+}
+
+func TestReissueResetsPersistedAndPendingHandshake(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	c := stats.New(e.st, e.mock, func() time.Time { return *e.now }, nil)
+	e.svc.SetRates(c)
+	v, _ := e.create(t, "Mac")
+	sample := func(k wg.Key, n int64) {
+		e.mock.SimulateTraffic(k, n, n)
+		if err := c.Sample(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	flush := func() {
+		if err := c.Flush(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sample(v.PublicKey, 100)
+	flush()
+	sample(v.PublicKey, 20)
+	next, _, err := e.svc.Reissue(ctx, v.ID, ModeFull)
+	if err != nil || next.Status != StatusNever || !next.LastHandshakeAt.IsZero() {
+		t.Fatal("new peer inherited handshake")
+	}
+	flush()
+	got, err := e.svc.Get(ctx, v.ID)
+	if err != nil || got.Status != StatusNever || !got.LastHandshakeAt.IsZero() {
+		t.Fatal("flush restored previous handshake")
+	}
+	sample(next.PublicKey, 200)
+	flush()
+	totals, err := store.TrafficTotals(ctx, e.st.DB)
+	if err != nil || totals[v.ID].Rx != 320 {
+		t.Fatal("counter baseline survived replacement or pending traffic was lost")
+	}
 }

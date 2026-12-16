@@ -10,3 +10,12 @@ import Testing
     #expect(KillSwitch.correction(wanted: true, state: .disconnected, active: true) == nil)
     #expect(KillSwitch.correction(wanted: false, state: .disconnected, active: true) == .off)
 }
+
+@Test func requiresSuccessfulCommandAndMatchingStatus() {
+    for wanted in [true, false] {
+        #expect(KillSwitch.verify(wanted, completed: true, actual: wanted).succeeded)
+        #expect(!KillSwitch.verify(wanted, completed: false, actual: wanted).succeeded)
+        #expect(!KillSwitch.verify(wanted, completed: true, actual: !wanted).succeeded)
+        #expect(!KillSwitch.verify(wanted, completed: true, actual: nil).succeeded)
+    }
+}

@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Setup pages may contain a one-time configuration, even on failure.
+const { process } = globalThis as typeof globalThis & { process: { env: Record<string, string> } };
+process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
 const port = 8790;
 // Test value for the throwaway database only.
 export const password = 'e2e-only-password';
@@ -8,7 +11,8 @@ export default defineConfig({
   testDir: 'e2e',
   // All tests share one server and one database.
   workers: 1,
-  use: { baseURL: `http://127.0.0.1:${port}`, locale: 'de-DE', trace: 'retain-on-failure' },
+  preserveOutput: 'never',
+  use: { baseURL: `http://127.0.0.1:${port}`, locale: 'de-DE', trace: 'off' },
   webServer: {
     command: './e2e/server.sh',
     url: `http://127.0.0.1:${port}/api/health`,

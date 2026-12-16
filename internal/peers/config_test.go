@@ -47,7 +47,7 @@ Endpoint = 203.0.113.10:51820
 PersistentKeepalive = 25
 `
 	if got != want {
-		t.Errorf("config mismatch\n--- got\n%s\n--- want\n%s", got, want)
+		t.Error("config mismatch")
 	}
 }
 
@@ -56,7 +56,7 @@ func TestRenderVPNOnlyWithoutOptional(t *testing.T) {
 	c.DNS, c.MTU = nil, 0
 	got := c.Render()
 	if !strings.Contains(got, "AllowedIPs = 10.66.0.0/24, fdd2:8840:f04b::/64\n") {
-		t.Errorf("split tunnel AllowedIPs wrong:\n%s", got)
+		t.Error("split tunnel AllowedIPs wrong:")
 	}
 	if strings.Contains(got, "DNS =") || strings.Contains(got, "MTU =") {
 		t.Error("empty optional fields should be omitted")
@@ -100,7 +100,7 @@ func TestQRDecodes(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 	if res.GetText() != text {
-		t.Fatalf("decoded text differs:\n%s", res.GetText())
+		t.Fatal("decoded text differs:")
 	}
 }
 

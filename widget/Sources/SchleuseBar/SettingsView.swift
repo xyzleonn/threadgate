@@ -15,17 +15,18 @@ struct SettingsView: View {
                     .frame(width: 180)
                 }
                 row("Beim Anmelden starten", model.launchError ?? "Schleuse startet in der Menüleiste.") {
-                    Toggle("Beim Anmelden starten", isOn: $model.launchAtLogin)
+                    Toggle("Beim Anmelden starten", isOn: Binding(get: { model.launchAtLogin }, set: model.setLaunchAtLogin))
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
-                row("Tastenkürzel", "Verbindet und trennt von überall.") {
+                row("Tastenkürzel", model.shortcutAvailable ? "Verbindet und trennt von überall." : "Nicht verfügbar. Prüfe, ob das Kürzel bereits belegt ist.") {
                     Text("⌃⌥V").font(.title3).foregroundStyle(Theme.text)
                 }
                 row("Tunnel", "Name des Tunnels in der WireGuard-App.") {
                     Text(model.name).foregroundStyle(Theme.text).textSelection(.enabled)
                 }
             }
+            .onAppear { model.refreshLoginStatus() }
             .padding(.horizontal, 40)
             .padding(.vertical, 8)
             .frame(maxWidth: 760, alignment: .leading)

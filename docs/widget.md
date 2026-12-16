@@ -16,9 +16,15 @@ Anderer Tunnelname: `defaults write local.schleuse.bar tunnel <Name>`.
 
 ## Wann „Verbunden“ grün ist
 
-macOS verrät anderen Apps nicht, wann der letzte Handshake war. Die App fragt deshalb alle fünf Sekunden
-`http://10.66.0.1:8787/api/health` durch den Tunnel. Grün ist nur, wenn in den letzten zwölf Sekunden eine
-Antwort kam, sonst gelb. Ist nur der Schleuse-Dienst aus, steht sie ebenfalls auf gelb.
+Die App liest den Status und die Schnittstelle des benannten Tunnels aus macOS. Sie prüft, ob der
+Netzwerkpfad zum Panel die IPv4-Adresse dieser Schnittstelle verwendet. Alle fünf Sekunden fragt sie
+den Server unter /api/health ab. Grün bedeutet, dass die letzte Prüfung erfolgreich war und höchstens
+zwölf Sekunden zurückliegt. Bei einem Fehler, beim Aufwachen oder nach einem Netzwechsel entfällt
+die Bestätigung. Das Schloss in der Menüleiste folgt derselben Prüfung.
+
+Damit weißt du, dass das Panel geantwortet hat und WireGuard auf dem Server verfügbar war. Den letzten
+Handshake, die Internetverbindung und die tatsächlichen DNS-Wege prüft die Anzeige nicht direkt.
+Das Panel wird bei Verlust der Bestätigung geschlossen. Sichere eine neue Konfiguration gleich.
 
 ## Kill Switch
 
@@ -27,8 +33,16 @@ Einmal installieren, mit verbundenem VPN:
     sudo ./widget/killswitch/install.sh              # entfernen: … --remove
 
 Danach gibt es unter „Verbindung“ den Schalter. Ist er an, sendet der Mac nur noch durch den Tunnel, außer
-zum Server selbst, für DHCP und ins Heimnetz (ohne DNS). Bricht der Tunnel ab, bleibt die Sperre. Trennst du
-in der App oder mit ⌃⌥V, geht sie auf. Nach einem Neustart ist sie aus, bis wieder verbunden wird.
+zum Server selbst, für DHCP und ins Heimnetz (ohne DNS). Bricht der Tunnel ab, bleibt die Sperre. Beim Verbinden in der App muss
+die Sperre bestätigt sein, sofern du sie eingeschaltet hast. Beim manuellen Trennen in der App
+oder mit ⌃⌥V öffnet sie sich erst, wenn macOS die Trennung bestätigt. Nach einem Neustart ist sie aus, bis wieder verbunden wird.
+
+Beim Beenden mit aktiver oder unklarer Sperre hast du drei Möglichkeiten. Mit **Sperre behalten**
+bleibt die Firewall unverändert. **Sperre aufheben** beendet die App erst, wenn das Aufheben bestätigt
+ist. Mit **Abbrechen** bleibst du in der App. Das gilt für reguläres Beenden.
+
+Wenn du eine ältere Version des Hilfsskripts nutzt, führe die Installation bei verbundenem VPN erneut
+aus, damit Fehler beim Abfragen der Firewall als unbekannter Zustand gemeldet werden.
 
 Die Installation erlaubt deinem Benutzer genau das eine Skript ohne Passwort (`/etc/sudoers.d/`). Damit kann
 auch jedes andere Programm unter deinem Konto die Sperre ein- und ausschalten.

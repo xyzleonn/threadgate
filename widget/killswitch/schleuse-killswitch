@@ -34,8 +34,10 @@ RULES
 }
 
 is_on() {
-  pfctl -s info 2>/dev/null | grep -q '^Status: Enabled' &&
-    pfctl -a "$ANCHOR" -s rules 2>/dev/null | grep -q '^block'
+  info=$(pfctl -s info 2>/dev/null) || exit 1
+  echo "$info" | grep -q '^Status: Enabled' || return 1
+  loaded=$(pfctl -a "$ANCHOR" -s rules 2>/dev/null) || exit 1
+  echo "$loaded" | grep -q '^block'
 }
 
 on() {

@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
     if (m.type() === 'error' && !m.text().includes('401')) problems.push(m.text());
   });
 });
-test.afterEach(() => expect(problems).toEqual([]));
+test.afterEach(() => expect(problems.length).toBe(0));
 
 async function login(page: Page, secret = password) {
   await page.goto('/');
@@ -48,7 +48,7 @@ test('add, rename, pause, reissue and delete a device', async ({ page }, info) =
   // Wait for the closing animation.
   await expect(dialog(page)).toBeHidden();
   // The private key must be gone from the page.
-  expect(await page.content()).not.toContain('PrivateKey');
+  expect((await page.content()).includes('PrivateKey')).toBe(false);
 
   const actions = (n: string) => page.getByRole('button', { name: `Aktionen für ${n}` });
   await actions(name).click();
@@ -117,4 +117,52 @@ test('change the password and end all sessions', async ({ page }) => {
   await dialog(page).getByRole('button', { name: 'Überall abmelden' }).click();
   await login(page, other);
   await change(other, password);
+});
+
+test('a failed list refresh preserves the setup dialog', async ({ page }) => {
+  await login(page);
+  await page.route('**/api/devices', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({
+        status: 201,
+        json: { setup: { filename: 'test.conf', config: '', qrSvg: '<svg/>' } },
+      });
+    } else {
+      await route.fulfill({ status: 200, body: 'invalid JSON' });
+    }
+  });
+  await page.goto('/#/geraete');
+  await page.getByRole('button', { name: 'Gerät hinzufügen' }).first().click();
+  await dialog(page).getByLabel('Name').fill('Offline');
+  await dialog(page).getByRole('button', { name: 'Weiter' }).click();
+  await dialog(page).getByRole('button', { name: 'Gerät anlegen' }).click();
+  await expect(page.getByText(/Liste konnte nicht aktualisiert/)).toBeVisible();
+  await expect(dialog(page).getByRole('button', { name: 'Datei herunterladen' })).toBeVisible();
+});
+
+test('logout cancels pending stream retries', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.EventSource = class extends EventSource {
+      constructor(url: string | URL, init?: EventSourceInit) {
+        super(url, init);
+        document.addEventListener('test-close', () => {
+          this.close();
+          this.dispatchEvent(new Event('error'));
+        });
+        document.addEventListener('test-logout', () => this.dispatchEvent(new Event('logout')));
+      }
+    };
+  });
+  let streams = 0;
+  page.on('request', (req) => {
+    if (req.url().endsWith('/api/events')) streams++;
+  });
+  await login(page);
+  const check = page.waitForResponse('**/api/auth/session');
+  await page.evaluate(() => document.dispatchEvent(new Event('test-close')));
+  await (await check).finished();
+  await page.evaluate(() => document.dispatchEvent(new Event('test-logout')));
+  await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+  await page.waitForTimeout(3500);
+  expect(streams).toBe(1);
 });

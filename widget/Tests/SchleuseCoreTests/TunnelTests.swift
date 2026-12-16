@@ -26,3 +26,22 @@ import Testing
     #expect(formatDuration(65) == "1:05")
     #expect(formatDuration(3_725) == "1:02:05")
 }
+
+@Test func boundedCommands() {
+    #expect(commandOutput("/usr/bin/true", []) == "")
+    #expect(commandOutput("/usr/bin/false", []) == nil)
+    let start = ContinuousClock.now
+    #expect(commandOutput("/bin/sleep", ["5"], timeout: .milliseconds(100)) == nil)
+    #expect(start.duration(to: .now) < .seconds(3))
+}
+
+@Test func identifiesOnlyTheNamedTunnel() {
+    #expect(tunnelInterface("InterfaceName : utun8\n InterfaceName : utun8") == "utun8")
+    #expect(tunnelInterface("InterfaceName : en0") == nil)
+    #expect(tunnelInterface("InterfaceName : utun1\nInterfaceName : utun2") == nil)
+    #expect(tunnelInterface("Connected") == nil)
+}
+
+@Test func counterResetDoesNotSpike() {
+    #expect(Rates.between(Counters(down: 50000, up: 10000), Counters(down: 5, up: 0), seconds: 1) == .zero)
+}

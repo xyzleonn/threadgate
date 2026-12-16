@@ -16,9 +16,11 @@
   let setup = $state<Setup | null>(null);
   let error = $state('');
   let busy = $state(false);
+  let request = 0;
 
   function reset() {
     // Also drops the private key from memory.
+    request++;
     step = 1;
     name = '';
     kind = 'phone';
@@ -29,6 +31,8 @@
   }
 
   async function create() {
+    if (busy) return;
+    const current = ++request;
     busy = true;
     error = '';
     try {
@@ -37,14 +41,23 @@
         kind,
         mode,
       });
+      if (current !== request || !app.adding) return;
       setup = res.setup;
       step = 3;
-      await app.refresh();
     } catch (e) {
+      if (current !== request) return;
       error = messageOf(e);
       step = 1;
+      return;
     } finally {
       busy = false;
+    }
+    try {
+      await app.refresh();
+    } catch {
+      if (current === request) {
+        app.notify('Gerät angelegt. Die Liste konnte nicht aktualisiert werden.');
+      }
     }
   }
 
@@ -81,7 +94,7 @@
       {/if}
       <div class="end">
         {#if step === 2}
-          <Button variant="quiet" onclick={() => (step = 1)}>Zurück</Button>
+          <Button variant="quiet" disabled={busy} onclick={() => (step = 1)}>Zurück</Button>
           <Button variant="primary" type="submit" {busy}>Gerät anlegen</Button>
         {:else}
           <Button variant="quiet" onclick={reset}>Abbrechen</Button>

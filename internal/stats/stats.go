@@ -25,7 +25,8 @@ type Collector struct {
 	now func() time.Time
 	log *slog.Logger
 
-	mu sync.Mutex
+	cycle sync.Mutex // exclude samples and flushes during a peer replacement
+	mu    sync.Mutex
 	// per public key, for live rates (also manual peers)
 	last  map[wg.Key]sample
 	rates map[wg.Key]rate
@@ -92,6 +93,8 @@ func delta(cur, prev int64) int64 {
 
 // Sample reads wg0 once and updates rates and pending deltas.
 func (c *Collector) Sample(ctx context.Context) error {
+	c.cycle.Lock()
+	defer c.cycle.Unlock()
 	dev, err := c.wg.Device(ctx)
 	if err != nil {
 		c.mu.Lock()
@@ -171,6 +174,8 @@ func (c *Collector) Sample(ctx context.Context) error {
 // database and prunes old rows. On error, pending data is kept for the
 // next try.
 func (c *Collector) Flush(ctx context.Context) error {
+	c.cycle.Lock()
+	defer c.cycle.Unlock()
 	c.mu.Lock()
 	pending, handshake := c.pending, c.handshake
 	baseline := make(map[int64]store.Counters, len(c.baseline))
@@ -224,6 +229,21 @@ func (c *Collector) mergeBack(pending map[int64]map[int64]store.Counters, hs map
 			c.handshake[id] = t
 		}
 	}
+}
+
+// ReplacePeer keeps pending traffic, but the new peer starts with its
+// own counters and no handshake. A failed replacement leaves both intact.
+func (c *Collector) ReplacePeer(id int64, replace func() error) error {
+	c.cycle.Lock()
+	defer c.cycle.Unlock()
+	if err := replace(); err != nil {
+		return err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.baseline, id)
+	delete(c.handshake, id)
+	return nil
 }
 
 // Forget drops the in-memory baseline of a device. Call it after deleting

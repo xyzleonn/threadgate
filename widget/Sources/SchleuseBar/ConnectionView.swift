@@ -10,8 +10,11 @@ struct ConnectionView: View {
         ScrollView {
             VStack(spacing: 16) {
                 header(style)
+                if let error = model.operationError {
+                    Text(error).font(.callout).foregroundStyle(Theme.danger)
+                }
                 if model.blocked { blockedNotice }
-                Orb(phase: model.phase, action: model.toggle).padding(.vertical, 8)
+                Orb(phase: model.phase, action: model.toggle).disabled(model.busy).padding(.vertical, 8)
                 VStack(spacing: 6) {
                     Text(style.title).font(.title.weight(.bold)).foregroundStyle(Theme.text)
                     Text(style.hint)
@@ -23,8 +26,8 @@ struct ConnectionView: View {
                 .accessibilityElement(children: .combine)
                 server
                 HStack(spacing: 12) {
-                    stat("Download", "arrow.down", model.isUp ? formatRate(model.rates.down) : "–")
-                    stat("Upload", "arrow.up", model.isUp ? formatRate(model.rates.up) : "–")
+                    stat("Download", "arrow.down", model.rates.map { formatRate($0.down) } ?? "–")
+                    stat("Upload", "arrow.up", model.rates.map { formatRate($0.up) } ?? "–")
                     address
                 }
                 killCard
@@ -98,17 +101,18 @@ struct ConnectionView: View {
             Toggle("Kill Switch", isOn: Bindable(model).killSwitch)
                 .toggleStyle(.switch)
                 .labelsHidden()
-                .disabled(!model.killInstalled)
+                .disabled(!model.killInstalled || model.busy)
         }
         .padding(16)
         .card()
     }
 
     private var killText: String {
-        if !model.killInstalled { return "Einmal installieren: sudo ./widget/killswitch/install.sh" }
         if let error = model.killError { return error }
-        if model.killActive { return "Aktiv: Ohne Tunnel geht nichts raus." }
-        return model.killSwitch ? "Schaltet sich beim Verbinden ein." : "Blockiert Internet, wenn der Tunnel abbricht."
+        if !model.killInstalled { return "Einmal installieren: sudo ./widget/killswitch/install.sh" }
+        if model.killActive { return "Aktiv. Heimnetz, DHCP und der VPN-Endpunkt bleiben erreichbar." }
+        if model.killSwitch && model.isUp { return "Sperre noch nicht bestätigt." }
+        return model.killSwitch ? "Schaltet sich beim Verbinden ein." : "Aus. Bei einem Abbruch bleibt das Internet ungesperrt."
     }
 
     private var server: some View {
@@ -171,7 +175,7 @@ struct ConnectionView: View {
     /// The address inside the tunnel. The public address is not looked up:
     /// that would mean asking a third party.
     private var address: some View {
-        let ip = model.isUp ? tunnelAddress() : nil
+        let ip = model.isUp ? model.sample?.address : nil
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(model.isUp ? "VPN-IP" : "Deine IP").font(.callout).foregroundStyle(Theme.secondary)

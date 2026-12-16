@@ -1,4 +1,5 @@
 import AppKit
+import Network
 import SchleuseCore
 import SwiftUI
 
@@ -12,7 +13,7 @@ struct SchleuseBarApp: App {
         if CommandLine.arguments.contains("--status") {
             let vpn = SystemVPN(name: Model.shared.name)
             print("Tunnel \(vpn.name): \(vpn.state())")
-            if let c = tunnelCounters() {
+            if let c = vpn.snapshot().1?.counters {
                 print("Empfangen \(c.down) B, gesendet \(c.up) B")
             } else {
                 print("Kein Tunnel-Interface gefunden")
@@ -35,16 +36,31 @@ struct SchleuseBarApp: App {
         MenuBarExtra {
             PanelView(model: model)
         } label: {
-            Image(systemName: model.isUp ? "lock.shield.fill" : "lock.open")
-                .accessibilityLabel(model.isUp ? "Schleuse verbunden" : "Schleuse getrennt")
+            Image(systemName: model.phase.menuSymbol)
+                .accessibilityLabel("Schleuse, \(PhaseStyle(model.phase).title)")
         }
         .menuBarExtraStyle(.window)
     }
 }
 
+@MainActor
 final class Delegate: NSObject, NSApplicationDelegate {
+    private let monitor = NWPathMonitor()
+
+    @objc private func sleeping() { Model.shared.networkChanged(sleeping: true) }
+    @objc private func waking() { Model.shared.networkChanged(sleeping: false) }
+
+    func applicationDidBecomeActive(_: Notification) { Model.shared.refreshLoginStatus() }
+
     func applicationDidFinishLaunching(_: Notification) {
-        HotKey.register()
+        Model.shared.shortcutAvailable = HotKey.register()
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(self, selector: #selector(sleeping), name: NSWorkspace.willSleepNotification, object: nil)
+        center.addObserver(self, selector: #selector(waking), name: NSWorkspace.didWakeNotification, object: nil)
+        monitor.pathUpdateHandler = { _ in
+            Task { @MainActor in Model.shared.networkChanged() }
+        }
+        monitor.start(queue: .main)
         NSApp.appearance = Model.shared.appearance.nsAppearance
         // Started at login: stay in the menu bar.
         let event = NSAppleEventManager.shared().currentAppleEvent
@@ -56,9 +72,44 @@ final class Delegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    // Quitting must not leave the Mac cut off with no switch to reach.
-    func applicationWillTerminate(_: Notification) {
-        KillSwitch().run(.off)
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let model = Model.shared
+        guard model.killInstalled || model.killActive else { return .terminateNow }
+        guard !model.quitting else { return .terminateLater }
+        model.quitting = true
+        Task { @MainActor in
+            while model.busy { try? await Task.sleep(for: .milliseconds(100)) }
+            let active = await model.firewall.active()
+            if active == false {
+                sender.reply(toApplicationShouldTerminate: true)
+                return
+            }
+            sender.activate()
+            let alert = NSAlert()
+            alert.messageText = active == true ? "Kill Switch ist aktiv" : "Status des Kill Switch unbekannt"
+            alert.informativeText = "Wenn du die Sperre behältst, kann dein Internet ohne VPN gesperrt bleiben. Öffne Schleuse erneut, um die Sperre aufzuheben."
+            alert.addButton(withTitle: "Sperre behalten")
+            alert.addButton(withTitle: "Sperre aufheben")
+            alert.addButton(withTitle: "Abbrechen").keyEquivalent = "\u{1b}"
+            let quit: Bool
+            switch alert.runModal() {
+            case .alertFirstButtonReturn:
+                quit = true
+            case .alertSecondButtonReturn:
+                quit = await model.firewall.set(false).succeeded
+                if !quit {
+                    let failure = NSAlert()
+                    failure.messageText = "Die Sperre konnte nicht sicher aufgehoben werden."
+                    failure.informativeText = "Schleuse bleibt geöffnet. Prüfe den Kill Switch."
+                    failure.runModal()
+                }
+            default:
+                quit = false
+            }
+            if !quit { model.quitting = false }
+            sender.reply(toApplicationShouldTerminate: quit)
+        }
+        return .terminateLater
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }

@@ -141,12 +141,13 @@ func InsertDevice(ctx context.Context, q DBTX, d Device, now time.Time) (Device,
 }
 
 // UpdateDevice writes the mutable fields of d (name, kind, mode, keys,
-// paused). Host and handshake are never changed here.
+// paused). A new public key invalidates the last handshake.
 func UpdateDevice(ctx context.Context, q DBTX, d Device, now time.Time) error {
 	res, err := q.ExecContext(ctx, `UPDATE devices SET
+		last_handshake_at = CASE WHEN public_key = ? THEN last_handshake_at ELSE NULL END,
 		name = ?, kind = ?, mode = ?, public_key = ?, preshared_key = ?, paused = ?, updated_at = ?
 		WHERE id = ?`,
-		d.Name, d.Kind, d.Mode, d.PublicKey, d.PresharedKey, d.Paused, now.Unix(), d.ID)
+		d.PublicKey, d.Name, d.Kind, d.Mode, d.PublicKey, d.PresharedKey, d.Paused, now.Unix(), d.ID)
 	if err != nil {
 		return mapConstraint(err)
 	}

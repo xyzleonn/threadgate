@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -37,7 +38,7 @@ func TestHashAndVerify(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(h, "$argon2id$v=19$m=32768,t=3,p=1$") {
-		t.Errorf("unexpected hash format %q", h)
+		t.Error("unexpected hash format")
 	}
 	if strings.Contains(h, goodPW) {
 		t.Fatal("hash contains the password")
@@ -254,5 +255,27 @@ func TestSuccessfulLoginsAreNotCounted(t *testing.T) {
 		if _, err := s.Login(ctx, goodPW, "me"); err != nil {
 			t.Fatalf("login %d: %v", i, err)
 		}
+	}
+}
+
+func TestConcurrentPasswordResetRejectsStaleWrite(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t)
+	if err := s.CreateAdmin(ctx, goodPW); err != nil {
+		t.Fatal(err)
+	}
+	verified, err := store.AdminPasswordHash(ctx, s.st.DB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetPassword(ctx, goodPW+"2"); err != nil {
+		t.Fatal(err)
+	}
+	err = s.withPassword(ctx, verified, func(*sql.Tx) error {
+		t.Fatal("stale login reached protected write")
+		return nil
+	})
+	if !errors.Is(err, ErrInvalidPassword) {
+		t.Fatal("stale credential accepted")
 	}
 }

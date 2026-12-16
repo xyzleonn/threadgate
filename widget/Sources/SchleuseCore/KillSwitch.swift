@@ -20,19 +20,10 @@ public struct KillSwitch: Sendable {
     }
 
     @discardableResult
-    public func run(_ verb: Verb) -> String {
-        guard installed else { return "" }
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/sudo")
-        // -n: never ask for a password, fail instead.
-        process.arguments = ["-n", Self.path, verb.rawValue]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        do { try process.run() } catch { return "" }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    public func run(_ verb: Verb) -> String? {
+        guard installed else { return nil }
+        return commandOutput("/usr/bin/sudo", ["-n", Self.path, verb.rawValue])?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// What has to happen to make the firewall match the user's wish. A lost
@@ -41,5 +32,42 @@ public struct KillSwitch: Sendable {
         if wanted, state == .connected, !active { return .on }
         if !wanted, active { return .off }
         return nil
+    }
+}
+
+extension KillSwitch {
+    public struct Result: Sendable {
+        public let active: Bool?
+        public let succeeded: Bool
+    }
+
+    public func set(_ enabled: Bool) -> Result {
+        let completed = run(enabled ? .on : .off) != nil
+        return Self.verify(enabled, completed: completed, actual: active())
+    }
+
+    static func verify(_ requested: Bool, completed: Bool, actual: Bool?) -> Result {
+        Result(active: actual, succeeded: completed && actual == requested)
+    }
+
+    public func reconcile(wanted: Bool, state: TunnelState) -> Result {
+        guard let active = active() else { return Result(active: nil, succeeded: false) }
+        if let verb = Self.correction(wanted: wanted, state: state, active: active) {
+            return set(verb == .on)
+        }
+        return Result(active: active, succeeded: true)
+    }
+}
+
+/// One serialized owner for the privileged helper. No suspension between
+/// changing the rules and reading back the result.
+public actor Firewall {
+    private let helper = KillSwitch()
+    public init() {}
+
+    public func active() -> Bool? { helper.active() }
+    public func set(_ enabled: Bool) -> KillSwitch.Result { helper.set(enabled) }
+    public func reconcile(wanted: Bool, state: TunnelState) -> KillSwitch.Result {
+        helper.reconcile(wanted: wanted, state: state)
     }
 }

@@ -28,22 +28,28 @@ struct PanelView: View {
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let error = model.operationError {
+                Text(error).font(.callout).foregroundStyle(Theme.danger)
+            }
+            if let error = model.killError {
+                Text(error).font(.callout).foregroundStyle(Theme.danger)
+            }
             if model.blocked {
                 Text("Kill Switch: Internet gesperrt.").font(.callout).foregroundStyle(Theme.danger)
                 Button("Sperre aufheben", action: model.liftBlock).buttonStyle(.glass)
             }
             if model.phase != .missing {
                 HStack(spacing: 8) {
-                    rate("Download", "arrow.down", model.rates.down)
-                    rate("Upload", "arrow.up", model.rates.up)
+                    rate("Download", "arrow.down", model.rates?.down)
+                    rate("Upload", "arrow.up", model.rates?.up)
                 }
                 Button(action: model.toggle) {
                     Text(model.isUp ? "Trennen" : "Verbinden").frame(maxWidth: .infinity)
                 }
                 .controlSize(.extraLarge)
                 .buttonStyle(.glassProminent)
-                .disabled(model.state == .connecting || model.state == .disconnecting)
-                .help("Tastenkürzel: ⌃⌥V")
+                .disabled(model.busy || model.state == .connecting || model.state == .disconnecting)
+                .help(model.shortcutAvailable ? "Tastenkürzel: ⌃⌥V" : "Tastenkürzel nicht verfügbar")
             }
             HStack {
                 Button("Fenster öffnen") {
@@ -61,10 +67,10 @@ struct PanelView: View {
         .tint(Theme.accent)
     }
 
-    private func rate(_ label: String, _ icon: String, _ value: Double) -> some View {
+    private func rate(_ label: String, _ icon: String, _ value: Double?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Label(label, systemImage: icon).font(.caption).foregroundStyle(Theme.secondary)
-            Text(model.isUp ? formatRate(value) : "–")
+            Text(value.map(formatRate) ?? "–")
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
                 .contentTransition(.numericText())

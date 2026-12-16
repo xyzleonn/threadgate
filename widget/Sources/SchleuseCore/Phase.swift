@@ -16,7 +16,7 @@ public enum ConnectionPhase: Equatable, Sendable {
 
     public static func from(
         state: TunnelState, latency: Int?, replyAge: TimeInterval?, upFor: TimeInterval,
-        connectFailed: Bool
+        connectFailed: Bool, verificationFailed: Bool = false
     ) -> ConnectionPhase {
         switch state {
         case .missing: return .missing
@@ -24,7 +24,8 @@ public enum ConnectionPhase: Equatable, Sendable {
         case .disconnecting: return .disconnecting
         case .disconnected: return connectFailed ? .failed : .disconnected
         case .connected:
-            if let latency, let replyAge, replyAge <= replyValidFor { return .secured(latency: latency) }
+            if verificationFailed { return .unreachable }
+            if let latency, let replyAge, (0...replyValidFor).contains(replyAge) { return .secured(latency: latency) }
             if replyAge == nil, upFor <= firstReplyWithin { return .checking }
             return .unreachable
         }
@@ -39,4 +40,15 @@ public func parseRemoteAddress(_ output: String) -> String? {
         if parts.count == 3, parts[0] == "RemoteAddress", parts[1] == ":" { return String(parts[2]) }
     }
     return nil
+}
+
+extension ConnectionPhase {
+    public var menuSymbol: String {
+        switch self {
+        case .secured: "lock.shield.fill"
+        case .checking, .connecting, .disconnecting: "ellipsis.circle"
+        case .failed, .unreachable, .missing: "exclamationmark.triangle"
+        case .disconnected: "lock.open"
+        }
+    }
 }

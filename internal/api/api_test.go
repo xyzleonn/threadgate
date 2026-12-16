@@ -121,7 +121,7 @@ func (h *harness) expect(method, path string, body any, want int) []byte {
 	h.t.Helper()
 	resp, b := h.do(method, path, body)
 	if resp.StatusCode != want {
-		h.t.Fatalf("%s %s: status %d, want %d, body %s", method, path, resp.StatusCode, want, b)
+		h.t.Fatalf("%s %s: status %d, want %d", method, path, resp.StatusCode, want)
 	}
 	return b
 }
@@ -169,11 +169,11 @@ func TestHealthIsPublic(t *testing.T) {
 func TestSessionStates(t *testing.T) {
 	h := newHarness(t)
 	if b := h.expect("GET", "/api/auth/session", nil, 409); errCode(b) != "no_admin" {
-		t.Errorf("no admin yet: %s", b)
+		t.Error("no admin yet: unexpected response")
 	}
 	_ = auth.New(h.st, nil).CreateAdmin(context.Background(), adminPW)
 	if b := h.expect("GET", "/api/auth/session", nil, 401); errCode(b) != "unauthorized" {
-		t.Errorf("logged out: %s", b)
+		t.Error("logged out: unexpected response")
 	}
 	h.login()
 	h.expect("GET", "/api/auth/session", nil, 200)
@@ -184,12 +184,12 @@ func TestLoginCookieFlags(t *testing.T) {
 	_ = auth.New(h.st, nil).CreateAdmin(context.Background(), adminPW)
 	resp, b := h.do("POST", "/api/auth/login", map[string]string{"password": adminPW})
 	if resp.StatusCode != 200 {
-		t.Fatalf("login: %d %s", resp.StatusCode, b)
+		t.Fatalf("login: %d", resp.StatusCode)
 	}
 	sc := resp.Header.Get("Set-Cookie")
 	for _, want := range []string{"schleuse_session=", "HttpOnly", "SameSite=Strict", "Path=/"} {
 		if !strings.Contains(sc, want) {
-			t.Errorf("cookie lacks %s: %s", want, sc)
+			t.Errorf("cookie lacks %s", want)
 		}
 	}
 	if strings.Contains(sc, "Secure") {
@@ -205,22 +205,22 @@ func TestLoginErrors(t *testing.T) {
 	_ = auth.New(h.st, nil).CreateAdmin(context.Background(), adminPW)
 
 	if b := h.expect("POST", "/api/auth/login", map[string]string{"password": "falsch-falsch-falsch"}, 401); errCode(b) != "invalid_password" {
-		t.Errorf("wrong pw: %s", b)
+		t.Error("wrong pw: unexpected response")
 	}
 	// Form posts (cross-site CSRF vector) are rejected.
 	resp, b := h.do("POST", "/api/auth/login", "password="+adminPW, "Content-Type", "application/x-www-form-urlencoded")
 	if resp.StatusCode != 400 || errCode(b) != "unsupported_media_type" {
-		t.Errorf("form login: %d %s", resp.StatusCode, b)
+		t.Errorf("form login: %d", resp.StatusCode)
 	}
 	if b := h.expect("POST", "/api/auth/login", `{"password":"x","admin":true}`, 400); errCode(b) != "invalid_json" {
-		t.Errorf("unknown field: %s", b)
+		t.Error("unknown field: unexpected response")
 	}
 	for range 4 {
 		h.do("POST", "/api/auth/login", map[string]string{"password": "falsch-falsch-falsch"})
 	}
-	resp, b = h.do("POST", "/api/auth/login", map[string]string{"password": adminPW})
+	resp, _ = h.do("POST", "/api/auth/login", map[string]string{"password": adminPW})
 	if resp.StatusCode != 429 || resp.Header.Get("Retry-After") == "" {
-		t.Errorf("rate limit: %d %s", resp.StatusCode, b)
+		t.Errorf("rate limit: %d", resp.StatusCode)
 	}
 }
 
@@ -245,7 +245,7 @@ func TestCSRFRequired(t *testing.T) {
 	h.csrf = ""
 	resp, b := h.do("POST", "/api/devices", map[string]string{"name": "x", "kind": "phone", "mode": "full"})
 	if resp.StatusCode != 403 || errCode(b) != "csrf" {
-		t.Fatalf("missing csrf: %d %s", resp.StatusCode, b)
+		t.Fatalf("missing csrf: %d", resp.StatusCode)
 	}
 	h.csrf = "falsch"
 	if resp, _ := h.do("POST", "/api/devices", map[string]string{"name": "x", "kind": "phone", "mode": "full"}); resp.StatusCode != 403 {
@@ -261,7 +261,7 @@ func TestHostCheck(t *testing.T) {
 	h := newHarness(t)
 	resp, b := h.do("GET", "/api/health", nil, "Host", "evil.example:8787")
 	if resp.StatusCode != http.StatusMisdirectedRequest || errCode(b) != "wrong_host" {
-		t.Fatalf("foreign host: %d %s", resp.StatusCode, b)
+		t.Fatalf("foreign host: %d", resp.StatusCode)
 	}
 	resp, _ = h.do("GET", "/", nil, "Host", "evil.example")
 	if resp.StatusCode != http.StatusMisdirectedRequest {
@@ -275,7 +275,7 @@ func TestDeviceLifecycle(t *testing.T) {
 
 	resp, b := h.do("POST", "/api/devices", map[string]string{"name": "iPhone", "kind": "phone", "mode": "full"})
 	if resp.StatusCode != 201 {
-		t.Fatalf("create: %d %s", resp.StatusCode, b)
+		t.Fatalf("create: %d", resp.StatusCode)
 	}
 	if resp.Header.Get("Cache-Control") != "no-store" {
 		t.Error("setup response must not be cached")
@@ -301,10 +301,10 @@ func TestDeviceLifecycle(t *testing.T) {
 	}
 
 	if b := h.expect("POST", "/api/devices", map[string]string{"name": "iphone", "kind": "phone", "mode": "full"}, 409); errCode(b) != "device_name_taken" {
-		t.Errorf("duplicate: %s", b)
+		t.Error("duplicate: unexpected response")
 	}
 	if b := h.expect("POST", "/api/devices", map[string]string{"name": "", "kind": "phone", "mode": "full"}, 400); errCode(b) != "invalid_name" {
-		t.Errorf("empty name: %s", b)
+		t.Error("empty name: unexpected response")
 	}
 
 	b = h.expect("PATCH", path, map[string]any{"name": "Leons iPhone", "paused": true}, 200)
@@ -324,7 +324,7 @@ func TestDeviceLifecycle(t *testing.T) {
 
 	h.expect("DELETE", path, nil, 204)
 	if b := h.expect("GET", path, nil, 404); errCode(b) != "device_not_found" {
-		t.Errorf("after delete: %s", b)
+		t.Error("after delete: unexpected response")
 	}
 	h.expect("GET", "/api/devices/abc", nil, 404)
 }
@@ -375,7 +375,7 @@ func TestStatusTrafficSettings(t *testing.T) {
 		t.Errorf("settings %+v", s)
 	}
 	if b := h.expect("PATCH", "/api/settings", map[string]any{"mtu": 50}, 400); errCode(b) != "invalid_mtu" {
-		t.Errorf("bad mtu: %s", b)
+		t.Error("bad mtu: unexpected response")
 	}
 }
 
@@ -383,7 +383,7 @@ func TestPasswordChangeAndLogoutAll(t *testing.T) {
 	h := newHarness(t)
 	h.login()
 	if b := h.expect("PUT", "/api/auth/password", map[string]string{"current": adminPW, "new": "kurz"}, 400); errCode(b) != "weak_password" {
-		t.Errorf("weak: %s", b)
+		t.Error("weak: unexpected response")
 	}
 	h.expect("PUT", "/api/auth/password", map[string]string{"current": adminPW, "new": "noch-ein-langes-passwort"}, 204)
 	h.expect("GET", "/api/devices", nil, 200) // own session survives
@@ -397,7 +397,7 @@ func TestBackupDownload(t *testing.T) {
 	h.expect("POST", "/api/devices", map[string]string{"name": "A", "kind": "phone", "mode": "full"}, 201)
 	resp, b := h.do("GET", "/api/backup", nil)
 	if resp.StatusCode != 200 || !strings.Contains(resp.Header.Get("Content-Disposition"), "attachment") {
-		t.Fatalf("backup: %d %v", resp.StatusCode, resp.Header)
+		t.Fatalf("unexpected backup response: %d", resp.StatusCode)
 	}
 	if !bytes.HasPrefix(b, []byte("SQLite format 3\x00")) {
 		t.Fatal("not a SQLite file")
@@ -469,7 +469,7 @@ func TestStaticAndHeaders(t *testing.T) {
 	h := newHarness(t)
 	resp, b := h.do("GET", "/geraete/5", nil)
 	if resp.StatusCode != 200 || !strings.Contains(string(b), "<title>app</title>") {
-		t.Fatalf("client route: %d %s", resp.StatusCode, b)
+		t.Fatalf("client route: %d", resp.StatusCode)
 	}
 	if !strings.Contains(resp.Header.Get("Content-Security-Policy"), "frame-ancestors 'none'") {
 		t.Error("CSP missing")
@@ -480,7 +480,7 @@ func TestStaticAndHeaders(t *testing.T) {
 	}
 	resp, b = h.do("GET", "/api/nope", nil)
 	if resp.StatusCode != 404 || errCode(b) != "not_found" {
-		t.Errorf("unknown api route: %d %s", resp.StatusCode, b)
+		t.Errorf("unknown api route: %d", resp.StatusCode)
 	}
 }
 

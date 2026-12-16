@@ -16,7 +16,7 @@ struct PhaseStyle {
             case .connecting: ("Verbinde …", "Der Tunnel wird aufgebaut.", "Verbindet", Theme.accent)
             case .checking: ("Prüfe …", "Warte auf Antwort vom Server.", "Prüft", Theme.accent)
             case .secured: ("Verbunden", "Dein Server antwortet durch den Tunnel.", "Verbunden", Theme.success)
-            case .unreachable: ("Keine Antwort", "Der Tunnel ist an, aber dein Server antwortet nicht. Verlass dich nicht darauf.", "Ungeprüft", Theme.warning)
+            case .unreachable: ("Verbindung ungeprüft", "Der Tunnel ist an. Der Netzwerkpfad oder die Serverantwort konnte nicht bestätigt werden.", "Ungeprüft", Theme.warning)
             case .disconnecting: ("Trenne …", "Der Tunnel wird abgebaut.", "Trennt", Theme.accent)
             case .failed: ("Verbindung fehlgeschlagen", "Prüfe dein Netz und die WireGuard-App, dann versuch es erneut.", "Fehler", Theme.danger)
             }

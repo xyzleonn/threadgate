@@ -35,9 +35,13 @@ public struct Rates: Equatable, Sendable {
     /// The kernel counters are 32 bit and wrap around; `&-` handles one wrap.
     public static func between(_ old: Counters, _ new: Counters, seconds: Double) -> Rates {
         guard seconds > 0 else { return .zero }
-        return Rates(
-            down: Double(new.down &- old.down) / seconds,
-            up: Double(new.up &- old.up) / seconds)
+        func rate(_ before: UInt32, _ after: UInt32) -> Double {
+            // A reset near zero must not look like a multi-GB transfer.
+            // Only treat a decrease across the counter boundary as a wrap.
+            guard after >= before || (before >= 0xC000_0000 && after < 0x4000_0000) else { return 0 }
+            return Double(after &- before) / seconds
+        }
+        return Rates(down: rate(old.down, new.down), up: rate(old.up, new.up))
     }
 }
 

@@ -188,3 +188,26 @@ hebt die Sperre auf.
 Getestet am 2026-12-16 auf macOS 27.3: Mit Sperre kommt am Tunnel vorbei nichts raus (IPv4, IPv6, DNS zum
 Router), auch nach Abbruch des Tunnels; Neuverbinden klappt; Trennen in der App hebt die Sperre auf. Nicht
 getestet: Ruhezustand, WLAN-Wechsel und Neustart mit aktiver Sperre.
+
+## D-38 · 2026-12-16 · Verbindungsanzeige und Panel
+
+Fenster und Menüleiste verwenden dieselbe Prüfung. Die Schnittstelle muss zum benannten Tunnel gehören,
+die lokale Quelladresse zum Panel passen und die API einen gesunden WireGuard-Dienst melden.
+Nach Netzwechsel, Ruhezustand oder Fehler wird das Panel gestoppt. Die Pfadprüfung ist eine Momentaufnahme.
+Sie erzwingt keine Bindung jedes WebKit-Pakets an eine Schnittstelle. Downloads ersetzen eine vorhandene
+Datei erst nach Abschluss per Umbenennung auf demselben Volume.
+
+## D-39 · 2026-12-16 · Kill Switch und Beenden
+
+Die App führt Firewallaktionen nacheinander aus und prüft das Ergebnis. Ist die Sperre gewünscht, wartet
+der Verbindungsaufbau auf die Bestätigung. Beim manuellen Trennen bleibt sie bis zur Bestätigung von
+macOS bestehen. Beim regulären Beenden mit aktiver oder unbekannter Sperre wählst du zwischen Behalten,
+Aufheben und Abbrechen. Keine Änderung der Filterregeln oder der Entitlements.
+
+## D-40 · 2026-12-16 · Sitzungen, Geräte und Tests
+
+Vor dem Eintragen einer Sitzung oder einem Passwortwechsel wird der zuvor geprüfte Passwortstand in
+derselben Schreibtransaktion abgeglichen. Beim Neu-Einrichten eines Geräts bleiben die bisherigen
+Traffic-Summen erhalten. Handshake und Zählerbasis beginnen neu. Die Statistik wartet während des
+Austauschs. Tests geben keine Konfigurationen in Fehlermeldungen aus. Playwright zeichnet keine
+Traces oder Seitenansichten zur Fehleranalyse auf.

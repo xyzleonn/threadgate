@@ -144,6 +144,21 @@ func (s *Service) SetPassword(ctx context.Context, pw string) error {
 	})
 }
 
+// Argon2 runs outside the write transaction. Confirm that the verified
+// password is still current under the same lock as the protected write.
+func (s *Service) withPassword(ctx context.Context, verified string, write func(*sql.Tx) error) error {
+	return s.st.Tx(ctx, func(tx *sql.Tx) error {
+		current, err := store.AdminPasswordHash(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if current != verified {
+			return ErrInvalidPassword
+		}
+		return write(tx)
+	})
+}
+
 // ChangePassword checks the current password, sets the new one and ends
 // every other session.
 func (s *Service) ChangePassword(ctx context.Context, current Session, oldPw, newPw string) error {
@@ -171,7 +186,7 @@ func (s *Service) ChangePassword(ctx context.Context, current Session, oldPw, ne
 	if err != nil {
 		return err
 	}
-	return s.st.Tx(ctx, func(tx *sql.Tx) error {
+	return s.withPassword(ctx, encoded, func(tx *sql.Tx) error {
 		if err := store.SetAdminPassword(ctx, tx, h, s.now()); err != nil {
 			return err
 		}
@@ -216,14 +231,19 @@ func (s *Service) Login(ctx context.Context, pw, client string) (Session, error)
 		CSRFToken: csrf,
 		ExpiresAt: now.Add(IdleTimeout),
 	}
-	err = store.InsertSession(ctx, s.st.DB, store.Session{
-		TokenHash:  sess.TokenHash,
-		CSRFToken:  csrf,
-		CreatedAt:  now,
-		LastSeenAt: now,
-		ExpiresAt:  sess.ExpiresAt,
+	err = s.withPassword(ctx, encoded, func(tx *sql.Tx) error {
+		return store.InsertSession(ctx, tx, store.Session{
+			TokenHash:  sess.TokenHash,
+			CSRFToken:  csrf,
+			CreatedAt:  now,
+			LastSeenAt: now,
+			ExpiresAt:  sess.ExpiresAt,
+		})
 	})
-	return sess, err
+	if err != nil {
+		return Session{}, err
+	}
+	return sess, nil
 }
 
 // Validate looks up the session for a cookie token and extends it.

@@ -25,6 +25,7 @@ class App {
   #stream: EventSource | null = null;
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
   #watchdog: ReturnType<typeof setInterval> | undefined;
+  #retry: ReturnType<typeof setTimeout> | undefined;
   #lastSnapshot = 0;
 
   constructor() {
@@ -57,10 +58,15 @@ class App {
       .catch((e: unknown) => this.notify(messageOf(e)));
   }
 
-  signedOut() {
+  #stopStream() {
+    clearTimeout(this.#retry);
     clearInterval(this.#watchdog);
     this.#stream?.close();
     this.#stream = null;
+  }
+
+  signedOut() {
+    this.#stopStream();
     setCsrf('');
     this.status = null;
     this.devices = [];
@@ -72,8 +78,8 @@ class App {
   }
 
   connect() {
-    this.#stream?.close();
-    clearInterval(this.#watchdog);
+    if (this.auth !== 'ready') return;
+    this.#stopStream();
     this.#lastSnapshot = Date.now();
     // A dropped tunnel often raises no error at all: silence means stale.
     this.#watchdog = setInterval(() => {
@@ -84,6 +90,7 @@ class App {
     const stream = new EventSource('/api/events');
     this.#stream = stream;
     stream.addEventListener('snapshot', (e) => {
+      if (this.#stream !== stream) return;
       const snap = JSON.parse((e as MessageEvent<string>).data) as {
         status: Status;
         devices: Device[];
@@ -94,13 +101,25 @@ class App {
       this.devices = snap.devices;
       this.samples = pushSample(this.samples, snap.status.rxRate + snap.status.txRate);
     });
-    stream.addEventListener('logout', () => this.signedOut());
+    stream.addEventListener('logout', () => {
+      if (this.#stream === stream) this.signedOut();
+    });
     stream.onerror = () => {
+      if (this.#stream !== stream) return;
       this.live = false;
       // The browser retries by itself, unless the server refused the stream.
       api('GET', '/auth/session').then(
-        () => stream.readyState === EventSource.CLOSED && setTimeout(() => this.connect(), 3000),
-        (e: unknown) => e instanceof ApiError && e.status === 401 && this.signedOut(),
+        () => {
+          if (this.#stream !== stream || stream.readyState !== EventSource.CLOSED) return;
+          clearTimeout(this.#retry);
+          this.#retry = setTimeout(() => {
+            if (this.#stream === stream) this.connect();
+          }, 3000);
+        },
+        (e: unknown) => {
+          if (this.#stream === stream && e instanceof ApiError && e.status === 401)
+            this.signedOut();
+        },
       );
     };
   }
