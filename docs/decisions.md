@@ -154,3 +154,10 @@ Der Kill Switch ist zurückgestellt: auf macOS braucht er eine `pf`-Regel mit ro
 Behoben: Die Anmeldesperre zählte erst nach der Prüfung, parallele Versuche kamen an der Grenze vorbei.
 Das Ändern des Passworts hatte keine Grenze. Beides hat jetzt einen Test. Außerdem: Kontraste nach WCAG AA
 als Test, Kurzmeldungen werden vorgelesen, abgebrochene Anfragen sind kein Fehler im Log mehr.
+
+## D-34 · 2026-12-16 · Abnahme Phase 7 (Server und Abhängigkeiten)
+
+Server geprüft (nur lesend): SSH nur mit Key, Dienst nur mit `CAP_NET_ADMIN` (`systemd-analyze security` 1,6),
+Datenbank und Backups 0600, Firewall Standard `drop`, keine Schlüssel in den Logs, keine offenen Updates.
+`govulncheck` 1.11.0 und `npm audit`: keine bekannten Lücken. Offen: `X11Forwarding no` steht in der Vorlage,
+ist auf dem Server noch nicht angewendet.

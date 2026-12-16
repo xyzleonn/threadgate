@@ -69,12 +69,22 @@ Menüleisten-App: [docs/widget.md](docs/widget.md).
 | Manche Seiten hängen | In den Einstellungen MTU 1380 setzen und das Gerät neu einrichten |
 | Aus dem Netz ausgesperrt | netcup-Konsole (SCP), dort `nft flush ruleset` und die Regeln prüfen |
 
+## Geschwindigkeit
+
+Gemessen mit `networkQuality` am Mac, je zwei Läufe (2026-12-16), also nur ein grober Anhaltspunkt:
+
+| | Download | Upload | Latenz |
+|---|---|---|---|
+| ohne VPN | 73–90 Mbit/s | 77–82 Mbit/s | 23 ms |
+| mit VPN | 58–86 Mbit/s | 47 Mbit/s | 40 ms |
+
 ## Grenzen
 
 - **Keine Anonymität.** Der Server läuft auf deinen Namen; Webseiten sehen seine Adresse.
 - Das Panel spricht HTTP. Verschlüsselt ist der Weg durch den Tunnel, nicht die Seite selbst.
 - Kein Kill Switch: Ohne Tunnel geht Traffic den normalen Weg.
 - Ein Server, ein Admin. Die Anmeldesperre liegt im Speicher und beginnt nach einem Neustart neu.
+- Sicherheitsupdates kommen automatisch, ein neuer Kernel wirkt aber erst nach `ssh schleuse reboot`.
 - Die Netze und `eth0` sind in Vorlagen und Service fest eingetragen.
 - Die Mac-App zählt die Dauer erst, seit sie den Tunnel sieht, und ist nur ad-hoc signiert.
 
