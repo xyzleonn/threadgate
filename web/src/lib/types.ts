@@ -21,4 +21,5 @@ export type TunnelState = 'running' | 'down' | 'unknown';
 export type Range = '24h' | '7d' | '30d';
 /** rx is the devices' upload, tx their download (server point of view). */
 export type TrafficPoint = { t: string; rx: number; tx: number };
-export type LoadState = 'ready' | 'loading' | 'empty' | 'error';
+/** 'unlinked': the panel is not connected to the API yet (until phase 4). */
+export type LoadState = 'unlinked' | 'loading' | 'empty' | 'error';

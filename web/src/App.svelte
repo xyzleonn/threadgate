@@ -39,7 +39,6 @@
     {:else}
       <Overview />
     {/if}
-    <p class="note muted">Beispieldaten. Echte Werte folgen in Phase 4.</p>
   </main>
 </div>
 
@@ -85,10 +84,6 @@
   nav a[aria-current] {
     color: var(--accent);
     font-weight: 600;
-  }
-  .note {
-    margin-top: var(--space-8);
-    font-size: var(--text-s);
   }
   @media (min-width: 768px) {
     .shell {

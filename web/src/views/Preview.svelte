@@ -6,12 +6,12 @@
   import Segmented from '../components/Segmented.svelte';
   import TextField from '../components/TextField.svelte';
   import Toast from '../components/Toast.svelte';
-  import { sampleRate } from '../lib/sample';
   import type { LoadState, TunnelState } from '../lib/types';
   import Devices from './Devices.svelte';
   import Overview from './Overview.svelte';
 
-  const samples = Array.from({ length: 48 }, (_, i) => sampleRate(i));
+  // Abstract wave that only demonstrates the line, not real traffic.
+  const samples = Array.from({ length: 48 }, (_, i) => 1e6 + Math.sin(i / 3) * 6e5);
   const locks: [TunnelState, string][] = [
     ['running', 'Offen: Tunnel läuft'],
     ['down', 'Geschlossen: gestört'],

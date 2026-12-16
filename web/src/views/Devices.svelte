@@ -1,17 +1,13 @@
 <script lang="ts">
   import Banner from '../components/Banner.svelte';
   import Button from '../components/Button.svelte';
-  import DeviceList from '../components/DeviceList.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import Skeleton from '../components/Skeleton.svelte';
   import Toast from '../components/Toast.svelte';
-  import { sampleDevices } from '../lib/sample';
   import type { LoadState } from '../lib/types';
 
-  let { load = 'ready' }: { load?: LoadState } = $props();
+  let { load = 'unlinked' }: { load?: LoadState } = $props();
 
-  const now = new Date();
-  const devices = sampleDevices(now);
   let notice = $state('');
   const later = () => {
     notice = 'Das folgt in Phase 4.';
@@ -43,7 +39,12 @@
     </EmptyState>
   </div>
 {:else}
-  <DeviceList {devices} {now} onmore={later} />
+  <div class="panel">
+    <EmptyState
+      title="Noch keine Daten"
+      text="Deine Geräte erscheinen hier, sobald das Panel mit dem Server verbunden ist."
+    />
+  </div>
 {/if}
 
 <div class="toast">

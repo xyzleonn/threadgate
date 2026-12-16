@@ -1,48 +1,36 @@
 <script lang="ts">
   import Banner from '../components/Banner.svelte';
   import Button from '../components/Button.svelte';
-  import DeviceList from '../components/DeviceList.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import Icon from '../components/Icon.svelte';
   import Lock from '../components/Lock.svelte';
-  import Segmented from '../components/Segmented.svelte';
   import Skeleton from '../components/Skeleton.svelte';
-  import TrafficChart from '../components/TrafficChart.svelte';
-  import { formatRate } from '../lib/format';
-  import { sampleDevices, sampleRate, sampleTraffic } from '../lib/sample';
-  import type { LoadState, Range, TunnelState } from '../lib/types';
+  import type { LoadState, TunnelState } from '../lib/types';
 
-  let { load = 'ready', tunnel = 'running' }: { load?: LoadState; tunnel?: TunnelState } = $props();
-
-  const now = new Date();
-  const devices = sampleDevices(now);
-  const active = devices.filter((d) => d.status === 'active');
-
-  let range = $state<Range>('24h');
-  const points = $derived(sampleTraffic(range, now));
-
-  let tick = $state(60);
-  const samples = $derived(Array.from({ length: 48 }, (_, i) => sampleRate(tick - 47 + i)));
-  $effect(() => {
-    const timer = setInterval(() => tick++, 2000);
-    return () => clearInterval(timer);
-  });
-  const down = $derived(samples.at(-1) ?? 0);
+  // No sample data: without the API the panel claims nothing about the server.
+  let { load = 'unlinked' }: { load?: LoadState } = $props();
 
   const shown = $derived<TunnelState>(
-    load === 'loading' ? 'unknown' : load === 'error' ? 'down' : tunnel,
+    load === 'error' ? 'down' : load === 'empty' ? 'running' : 'unknown',
   );
-  const headline = { running: 'Tunnel läuft', down: 'Tunnel gestört', unknown: 'Wird geprüft …' };
+  const headline = $derived(
+    {
+      unlinked: 'Noch keine Live-Daten',
+      loading: 'Wird geprüft …',
+      empty: 'Tunnel läuft',
+      error: 'Tunnel gestört',
+    }[load],
+  );
 </script>
 
-<h1 aria-live="polite">{headline[shown]}</h1>
+<h1 aria-live="polite">{headline}</h1>
 <p class="muted sub">
-  {#if load === 'loading'}
+  {#if load === 'unlinked'}
+    Das Panel ist noch nicht mit deinem Server verbunden.
+  {:else if load === 'loading'}
     Verbinde mit dem Server.
-  {:else if shown === 'running'}
-    {load === 'empty'
-      ? 'Noch kein Gerät eingerichtet.'
-      : `${active.length} von ${devices.length} Geräten aktiv.`}
+  {:else if load === 'empty'}
+    Noch kein Gerät eingerichtet.
   {:else}
     Bestehende Verbindungen können betroffen sein.
   {/if}
@@ -55,65 +43,36 @@
       {#snippet action()}<Button>Neu laden</Button>{/snippet}
     </Banner>
   </div>
-{:else if shown === 'down'}
-  <div class="block">
-    <Banner tone="bad" title="WireGuard antwortet nicht">
-      Melde dich per SSH an und prüfe <code>systemctl status wg-quick@wg0</code>.
-    </Banner>
-  </div>
 {/if}
 
 <section class="panel lock" aria-label="Schleuse">
-  <Lock state={shown} samples={load === 'empty' ? [] : samples} />
+  <Lock state={shown} samples={[]} />
   <dl>
     <div>
       <dt><Icon name="down" size={16} />Download</dt>
-      <dd>{shown === 'running' ? formatRate(load === 'empty' ? 0 : down) : '–'}</dd>
+      <dd>{load === 'empty' ? '0 B/s' : '–'}</dd>
     </div>
     <div>
       <dt><Icon name="up" size={16} />Upload</dt>
-      <dd>{shown === 'running' ? formatRate(load === 'empty' ? 0 : down / 14) : '–'}</dd>
+      <dd>{load === 'empty' ? '0 B/s' : '–'}</dd>
     </div>
   </dl>
 </section>
 
 {#if load !== 'error'}
   <section class="block">
-    <header>
-      <h2>Verlauf</h2>
-      <Segmented
-        label="Zeitraum"
-        bind:value={range}
-        options={[
-          { value: '24h', label: '24 Std.' },
-          { value: '7d', label: '7 Tage' },
-          { value: '30d', label: '30 Tage' },
-        ]}
-      />
-    </header>
+    <header><h2>Verlauf</h2></header>
     <div class="panel pad">
       {#if load === 'loading'}
         <Skeleton rows={2} label="Verlauf wird geladen" />
-      {:else if load === 'empty'}
+      {:else}
         <EmptyState
           title="Noch kein Traffic"
-          text="Sobald ein Gerät verbunden ist, siehst du hier den Verlauf."
+          text="Sobald Werte vorliegen, siehst du hier den Verlauf."
         />
-      {:else}
-        <TrafficChart {points} {range} />
       {/if}
     </div>
   </section>
-
-  {#if load === 'ready' && active.length}
-    <section class="block">
-      <header>
-        <h2>Gerade aktiv</h2>
-        <a href="#/geraete">Alle Geräte</a>
-      </header>
-      <DeviceList devices={active} {now} />
-    </section>
-  {/if}
 {/if}
 
 <style>
@@ -155,16 +114,7 @@
     min-height: var(--touch);
     margin-bottom: var(--space-3);
   }
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch);
-    color: var(--accent);
-  }
   .pad {
     padding: var(--space-4);
-  }
-  code {
-    font-size: 0.9em;
   }
 </style>
