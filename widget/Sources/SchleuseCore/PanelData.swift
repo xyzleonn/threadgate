@@ -83,6 +83,24 @@ public struct PanelSettings: Decodable, Sendable {
     public let network: Network
 }
 
+/// The DNS blocker on the server and your choices for it.
+public struct BlockerState: Decodable, Sendable, Equatable {
+    public struct List: Decodable, Sendable, Equatable, Identifiable {
+        public let id: String
+        public let name: String
+        public let enabled: Bool
+    }
+    public let installed: Bool
+    public let count: Int
+    /// When the lists were last downloaded.
+    public let updatedAt: Date?
+    /// The server has not taken over the latest change yet.
+    public let pending: Bool
+    public let failed: Bool
+    public let allow: [String]
+    public let lists: [List]
+}
+
 /// "1.1.1.1, 9.9.9.9" becomes a list; the server checks the addresses.
 public func splitList(_ text: String) -> [String] {
     text.split { $0 == "," || $0 == ";" || $0.isWhitespace }.map(String.init)

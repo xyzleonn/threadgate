@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"schleuse/internal/auth"
+	"schleuse/internal/blocker"
 	"schleuse/internal/peers"
 	"schleuse/internal/stats"
 	"schleuse/internal/store"
@@ -35,8 +36,9 @@ type Config struct {
 	Peers        *peers.Service
 	Stats        *stats.Collector
 	Checks       syscheck.Checker
-	AllowedHosts []string // exact Host header values, e.g. "127.0.0.1:8787"
-	Static       fs.FS    // built frontend; nil disables static serving
+	Blocker      *blocker.Store // nil: reported as not installed
+	AllowedHosts []string       // exact Host header values, e.g. "127.0.0.1:8787"
+	Static       fs.FS          // built frontend; nil disables static serving
 	Logger       *slog.Logger
 	Location     *time.Location // for daily traffic buckets
 	Now          func() time.Time
@@ -73,6 +75,9 @@ func New(cfg Config) http.Handler {
 	if cfg.Checks == nil {
 		cfg.Checks = syscheck.Static{R: syscheck.Result{Forwarding: syscheck.Unknown, DNS: syscheck.Unknown}}
 	}
+	if cfg.Blocker == nil {
+		cfg.Blocker = blocker.New("", "")
+	}
 	s := &server{Config: cfg, allowed: map[string]bool{}}
 	for _, h := range cfg.AllowedHosts {
 		s.allowed[strings.ToLower(h)] = true
@@ -103,6 +108,9 @@ func New(cfg Config) http.Handler {
 	authed("GET /api/settings", s.getSettings)
 	authed("PATCH /api/settings", s.patchSettings)
 	authed("GET /api/backup", s.backup)
+	authed("GET /api/blocker", s.getBlocker)
+	authed("PUT /api/blocker", s.putBlocker)
+	authed("POST /api/blocker/refresh", s.refreshBlocker)
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Diesen API-Endpunkt gibt es nicht.")
@@ -213,6 +221,16 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		s.Logger.Error("wireguard error", "path", r.URL.Path, "err", err)
 		writeError(w, http.StatusServiceUnavailable, "wireguard_down",
 			"WireGuard antwortet nicht. Prüf auf dem Server „systemctl status wg-quick@wg0“.")
+	case errors.Is(err, blocker.ErrNotInstalled):
+		writeError(w, http.StatusConflict, "blocker_missing",
+			"Der Blocker ist auf dem Server nicht eingerichtet.")
+	case errors.Is(err, blocker.ErrInvalidDomain):
+		writeError(w, http.StatusBadRequest, "invalid_domain", "Das ist keine Domain, z. B. beispiel.de.")
+	case errors.Is(err, blocker.ErrTooMany):
+		writeError(w, http.StatusBadRequest, "too_many_exceptions",
+			fmt.Sprintf("Mehr als %d Ausnahmen gehen nicht.", blocker.MaxExceptions))
+	case errors.Is(err, blocker.ErrUnknownList):
+		writeError(w, http.StatusBadRequest, "invalid_list", "Diese Liste gibt es nicht.")
 	case errors.Is(err, stats.ErrBadRange):
 		writeError(w, http.StatusBadRequest, "invalid_range", "Zeitraum muss 24h, 7d oder 30d sein.")
 	default:

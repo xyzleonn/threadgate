@@ -1,0 +1,9 @@
+[Unit]
+Description=Threadgate: apply the blocklist choices made in the app
+After=unbound.service
+# Several changes in a row are normal here.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/schleuse/blocklist.sh --apply

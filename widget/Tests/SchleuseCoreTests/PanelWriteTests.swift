@@ -71,6 +71,19 @@ private let issued = #"{"device":{},"setup":{"config":"c","filename":"f.conf","q
         #expect(Stub.requests.last?.body == #"{"mode":"vpn_only"}"#)
     }
 
+    @Test func blockerChoicesAreReadAndWritten() async throws {
+        let client = stubbed(status: 200, answer: #"{"installed":true,"count":7,"updatedAt":"2026-12-17T03:12:00Z","pending":true,"failed":false,"allow":["shop.example"],"lists":[{"id":"urlhaus","name":"URLhaus","enabled":false}]}"#)
+        let state: BlockerState = try await client.get("blocker", cookie: "c")
+        #expect(state.installed && state.pending && !state.failed && state.count == 7 && state.updatedAt != nil)
+        #expect(state.allow == ["shop.example"] && state.lists.map(\.enabled) == [false])
+        try await client.saveBlocker(allow: ["a.example"], disabled: ["urlhaus"], cookie: "c")
+        #expect(Stub.requests.last?.method == "PUT" && Stub.requests.last?.path == "/api/blocker")
+        let body = try JSONDecoder().decode([String: [String]].self, from: Data((Stub.requests.last?.body ?? "").utf8))
+        #expect(body == ["allow": ["a.example"], "disabled": ["urlhaus"]])
+        try await client.refreshBlocker(cookie: "c")
+        #expect(Stub.requests.last?.method == "POST" && Stub.requests.last?.path == "/api/blocker/refresh")
+    }
+
     @Test func serverPageWritesSettingsPasswordAndSessions() async throws {
         var client = stubbed(status: 200, answer: #"{"endpoint":"a:1","dns":["1.1.1.1"],"mtu":0,"theme":"system","version":"v","network":{"ipv4":"10.66.0.0/24","ipv6":"fd::/64"}}"#)
         let saved = try await client.saveNetwork(endpoint: "a:1", dns: ["1.1.1.1"], mtu: 0, cookie: "c")

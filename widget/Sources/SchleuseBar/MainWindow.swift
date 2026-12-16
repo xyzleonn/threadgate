@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Tab: Int, CaseIterable, Identifiable {
-    case connection, overview, devices, server, settings
+    case connection, overview, devices, server, blocker, settings
     var id: Int { rawValue }
 
     var label: String {
@@ -10,6 +10,7 @@ enum Tab: Int, CaseIterable, Identifiable {
         case .overview: "Übersicht"
         case .devices: "Geräte"
         case .server: "Server"
+        case .blocker: "Blocker"
         case .settings: "Einstellungen"
         }
     }
@@ -19,6 +20,7 @@ enum Tab: Int, CaseIterable, Identifiable {
         case .overview: "chart.xyaxis.line"
         case .devices: "laptopcomputer.and.iphone"
         case .server: "server.rack"
+        case .blocker: "shield.lefthalf.filled"
         case .settings: "gearshape"
         }
     }
@@ -46,6 +48,8 @@ struct MainWindow: View {
     @ViewBuilder private var content: some View {
         if tab == .server {
             ServerView(model: model, panel: panel)
+        } else if tab == .blocker {
+            BlockerView(model: model, panel: panel)
         } else if tab == .settings {
             SettingsView(model: model)
         } else if tab == .overview {
@@ -97,7 +101,7 @@ struct MainWindow: View {
                 .accessibilityAddTraits(tab == item ? .isSelected : [])
             }
         }
-        // No system focus box: the capsule already marks the tab, ⌘1–5 switch.
+        // No system focus box: the capsule already marks the tab, ⌘1–6 switch.
         .focusEffectDisabled()
         .padding(5)
         .background(Theme.glass, in: Capsule())

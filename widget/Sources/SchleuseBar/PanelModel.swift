@@ -12,6 +12,9 @@ final class PanelModel {
     private(set) var access = Access.checking
     private(set) var status: ServerStatus?
     private(set) var devices = [PanelDevice]()
+    private(set) var blocker: BlockerState?
+    /// The server's panel is older than the app and has no blocker page.
+    private(set) var blockerUnknown = false
     private(set) var endpoint = ""
     /// Total rate of the last two minutes.
     private(set) var samples = [Double]()
@@ -53,7 +56,16 @@ final class PanelModel {
             if endpoint.isEmpty {
                 endpoint = try await (client.get("settings", cookie: cookie) as PanelSettings).endpoint
             }
+            var blocker: BlockerState?
+            var unknown = false
+            do {
+                blocker = try await client.get("blocker", cookie: cookie)
+            } catch PanelError.server {
+                unknown = true
+            }
             guard !Task.isCancelled else { return }
+            self.blocker = blocker
+            blockerUnknown = unknown
             self.status = status
             self.devices = devices
             samples = Array((samples + [status.rxRate + status.txRate]).suffix(60))
@@ -133,6 +145,7 @@ final class PanelModel {
     private func signedOut() {
         status = nil
         devices = []
+        blocker = nil
         endpoint = ""
         samples = []
         traffic = nil

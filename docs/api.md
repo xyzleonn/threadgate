@@ -39,6 +39,26 @@ type Status = {
 };
 ```
 
+### Blocker
+
+| Methode | Pfad | Body | Antwort |
+|---|---|---|---|
+| GET | `/blocker` | – | `Blocker` |
+| PUT | `/blocker` | `{allow: string[], disabled: string[]}` | `Blocker`; ersetzt Ausnahmen und abgeschaltete Listen. `400 invalid_domain`/`invalid_list`, `409 blocker_missing` |
+| POST | `/blocker/refresh` | – | `Blocker`; Listen jetzt neu laden |
+
+```ts
+type Blocker = {
+  installed: boolean;
+  count: number;              // gesperrte Domains
+  updatedAt: string | null;   // letzter Download der Listen
+  pending: boolean;           // Änderung noch nicht übernommen
+  failed: boolean;            // letzte Änderung gescheitert, alter Stand gilt
+  allow: string[];
+  lists: { id: string; name: string; enabled: boolean }[];
+};
+```
+
 ### Auth
 
 | Methode | Pfad | Body | Antwort |

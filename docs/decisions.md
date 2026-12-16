@@ -263,3 +263,12 @@ Das Panel lässt sich in Safari als Web-App ablegen (Icon, Name, Vollbild). Eine
 ## Tracker-Blocker mit den Listen von uBlock Origin
 
 Unbound sperrt Domains aus uBlock filters (inkl. Badware und Privacy), EasyList, EasyPrivacy, Peter Lowe's und URLhaus (Hosts-Variante). Übernommen werden nur Regeln, die eine ganze Domain sperren; `$third-party`-Regeln nicht, weil DNS das nicht unterscheiden kann. Shell-Skript statt Teil des Go-Dienstes: läuft als eigener Timer und lässt sich einzeln entfernen. `curl` kommt auf dem Server dazu. Die Listen werden zur Laufzeit geladen, nicht im Repo verteilt.
+
+## Ausnahmen und Listen in der App (2026-12-17)
+
+- Das Panel bekommt **keine** Rechte über Unbound. Es schreibt `/var/lib/schleuse/blocklist.request`; eine systemd-Path-Unit startet das Skript als root, das die Datei prüft (kein Symlink, nur Domains und bekannte Listen) und in `/var/lib/schleuse-blocklist/status` antwortet.
+- Verworfen: SSH als root aus der App (gäbe ihr vollen Serverzugriff) und Root-Rechte für das Panel.
+- Nur die festen Quellen lassen sich an- und abschalten, keine eigenen URLs.
+- Die Listen liegen zwischengespeichert auf dem Server, damit eine Ausnahme ohne neuen Download wirkt.
+- Die Ausnahmen stehen in der Request-Datei, nicht in der Datenbank, und damit nicht im Backup.
+- Kein Protokoll gesperrter Anfragen: Der Server schreibt weiterhin keine DNS-Anfragen mit.

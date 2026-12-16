@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -19,6 +20,7 @@ import (
 
 	"schleuse/internal/api"
 	"schleuse/internal/auth"
+	"schleuse/internal/blocker"
 	"schleuse/internal/peers"
 	"schleuse/internal/stats"
 	"schleuse/internal/store"
@@ -108,6 +110,8 @@ func serve(args []string, stderr io.Writer) error {
 	extraHosts := fs.String("allowed-hosts", "",
 		"Zusätzliche erlaubte Host-Header, Komma-getrennt (z. B. für den Vite-Dev-Server)")
 	dbPath := dbFlag(fs)
+	blockerStatus := fs.String("blocker-status", "/var/lib/schleuse-blocklist/status",
+		"Statusdatei des DNS-Blockers (schreibt der Server-Dienst)")
 	iface := fs.String("interface", "wg0", "WireGuard-Interface")
 	net4 := fs.String("net4", defaultNet4, "IPv4-Netz des VPN (/24)")
 	net6 := fs.String("net6", defaultNet6, "IPv6-Netz des VPN (/64)")
@@ -205,7 +209,9 @@ func serve(args []string, stderr io.Writer) error {
 	hosts := allowedHosts(addrs, *extraHosts)
 	handler := api.New(api.Config{
 		Version: version, Interface: *iface, WG: wgi, Store: st, Auth: authSvc, Peers: peerSvc,
-		Stats: collector, Checks: checks, AllowedHosts: hosts, Static: static, Logger: logger,
+		// The request sits next to the database, the one place the panel may write.
+		Blocker: blocker.New(filepath.Join(filepath.Dir(*dbPath), "blocklist.request"), *blockerStatus),
+		Stats:   collector, Checks: checks, AllowedHosts: hosts, Static: static, Logger: logger,
 	})
 
 	err = listenAndServe(ctx, logger, addrs, handler)

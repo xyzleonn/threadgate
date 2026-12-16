@@ -1,0 +1,9 @@
+[Unit]
+Description=Threadgate: watch for blocklist changes from the panel
+
+[Path]
+PathChanged=/var/lib/schleuse/blocklist.request
+Unit=schleuse-blocklist-apply.service
+
+[Install]
+WantedBy=multi-user.target

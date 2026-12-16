@@ -19,6 +19,10 @@ Die App hat ein Fenster und ein Menü in der Menüleiste:
 
 Anderer Tunnelname: `defaults write local.schleuse.bar tunnel <Name>`.
 
+## Blocker
+
+Der Tab „Blocker“ zeigt, wie viele Domains der Server sperrt. Du kannst Domains erlauben, einzelne Listen abschalten und die Listen sofort aktualisieren. Änderungen wirken nach ein paar Sekunden für alle Geräte.
+
 ## Wann „Verbunden“ grün ist
 
 Die App liest den Status und die Schnittstelle des benannten Tunnels aus macOS. Sie prüft, ob der

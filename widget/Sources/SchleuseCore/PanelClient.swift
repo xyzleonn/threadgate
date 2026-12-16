@@ -91,6 +91,15 @@ public struct PanelClient: Sendable {
         _ = try await write("PUT", "auth/password", ["current": current, "new": new], cookie: cookie)
     }
 
+    /// Replaces the exceptions and the switched-off lists.
+    public func saveBlocker(allow: [String], disabled: [String], cookie: String) async throws(PanelError) {
+        _ = try await write("PUT", "blocker", ["allow": allow, "disabled": disabled], cookie: cookie)
+    }
+
+    public func refreshBlocker(cookie: String) async throws(PanelError) {
+        _ = try await write("POST", "blocker/refresh", nil as [String: String]?, cookie: cookie)
+    }
+
     /// Ends this session, or every session including this one.
     public func logout(everywhere: Bool, cookie: String) async throws(PanelError) {
         _ = try await write("POST", everywhere ? "auth/logout-all" : "auth/logout", nil as [String: String]?, cookie: cookie)

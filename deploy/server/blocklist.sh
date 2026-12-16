@@ -3,50 +3,120 @@
 # uBlock Origin uses. Only rules that block a whole domain can be taken over:
 # a resolver sees names, not pages or paths.
 #
-#   blocklist.sh            load the lists and apply them
+#   blocklist.sh            download the lists and apply them
+#   blocklist.sh --apply    apply the panel's choices to the cached lists
 #   blocklist.sh --remove   stop blocking
 #
-# /etc/schleuse/dns-allow.txt holds exceptions, one domain per line.
+# Exceptions come from the panel and from /etc/schleuse/dns-allow.txt, one
+# domain per line.
 set -euo pipefail
 
 ROOT=${ROOT:-}
 conf=$ROOT/etc/unbound/unbound.conf.d/schleuse-blocklist.conf
 allow=$ROOT/etc/schleuse/dns-allow.txt
+# Written by the panel, which runs without any rights over Unbound.
+request=$ROOT/var/lib/schleuse/blocklist.request
+data=$ROOT/var/lib/schleuse-blocklist
+status=$data/status
 minimum=${BLOCKLIST_MIN:-5000}
 assets=https://ublockorigin.github.io/uAssets
-urls=${BLOCKLIST_URLS:-"
-$assets/filters/filters.txt
-$assets/filters/badware.txt
-$assets/filters/privacy.txt
-$assets/thirdparties/easylist.txt
-$assets/thirdparties/easyprivacy.txt
-https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
-https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-hosts-online.txt
+# id=address. The panel can switch ids off; it cannot add addresses.
+lists=${BLOCKLIST_LISTS:-"
+ublock=$assets/filters/filters.txt
+ublock=$assets/filters/privacy.txt
+badware=$assets/filters/badware.txt
+easylist=$assets/thirdparties/easylist.txt
+easyprivacy=$assets/thirdparties/easyprivacy.txt
+peterlowe=https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
+urlhaus=https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-hosts-online.txt
 "}
+mode=${1:-update}
+set -f # list addresses contain "?"
 
-if [ "${1:-}" = --remove ]; then
-  rm -f "$conf"
+if [ "$mode" = --remove ]; then
+  rm -f "$conf" "$status"
   systemctl reload unbound
   echo "Blocker entfernt."
   exit 0
 fi
 
+umask 022
+mkdir -p "$data/lists"
+# The daily update and a change from the panel must not run at once.
+if command -v flock >/dev/null; then
+  exec 9>"$data/lock"
+  flock 9
+fi
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# All lists or none: a partial result would quietly unblock things.
-i=0
-for url in $urls; do
-  i=$((i + 1))
-  curl -fsSL --proto '=https' --max-time 120 --max-filesize 30000000 -o "$tmp/list$i" "$url" || {
-    echo "Abbruch: Liste nicht geladen: $url. Der bisherige Stand bleibt." >&2
-    exit 1
-  }
-done
+# Copies the request; a link would let the panel's user choose what root reads.
+read_request() {
+  if [ -f "$request" ] && [ ! -L "$request" ]; then head -c 65536 "$request"; fi
+}
+number() { # key file
+  local n
+  n=$(sed -n "s/^$1 \([0-9]\{1,12\}\)$/\1/p" "$2" 2>/dev/null | head -n 1)
+  echo "${n:-0}"
+}
+report() { # state count
+  {
+    echo "state $1"
+    echo "count $2"
+    echo "rev $rev"
+    echo "refresh $done_refresh"
+    echo "updated $(number updated "$data/updated")"
+  } >"$tmp/status"
+  install -m 644 "$tmp/status" "$status"
+}
+fail() {
+  report failed "$(number count "$status")"
+  echo "Abbruch: $1 Der bisherige Stand bleibt." >&2
+  exit 1
+}
 
-# The lists are foreign input. Only names made of these characters get through,
-# so nothing in them can end a line of the config or add an option to it.
-cat "$tmp"/list* | tr -d '\r' | tr '[:upper:]' '[:lower:]' | awk -v blocked="$tmp/blocked" -v excepted="$tmp/excepted" '
+apply() {
+  rm -f "$tmp"/rules* "$tmp"/new* "$tmp"/blocked "$tmp"/excepted "$tmp"/previous
+  rev=$(number rev "$tmp/request")
+  refresh=$(number refresh "$tmp/request")
+  done_refresh=$(number refresh "$status")
+
+  local entry id url file k=0 last="" hosts="" wanted=() cached=()
+  for entry in $lists; do
+    id=${entry%%=*}
+    url=${entry#*=}
+    if [ "$id" = "$last" ]; then k=$((k + 1)); else k=0 last=$id; fi
+    hosts+="${url#https://}"$'\n'
+    ! grep -qx "off $id" "$tmp/request" || continue
+    file=$data/lists/$id.$k
+    wanted+=("$file")
+    if [ "$mode" = update ] || [ "$refresh" != "$done_refresh" ] || [ ! -f "$file" ]; then
+      curl -fsSL --proto '=https' --max-time 120 --max-filesize 30000000 -o "$tmp/new$id.$k" "$url" ||
+        fail "Liste nicht geladen: $url."
+      grep -qE '^(\|\||@@\|\||0\.0\.0\.0|127\.0\.0\.1)' "$tmp/new$id.$k" ||
+        fail "Keine Regeln in der Liste: $url."
+      cached+=("$id.$k")
+    fi
+  done
+
+  # All lists or none: a partial result would quietly unblock things.
+  if [ ${#cached[@]} -gt 0 ]; then
+    for file in "${cached[@]}"; do install -m 644 "$tmp/new$file" "$data/lists/$file"; done
+    echo "updated $(date +%s)" >"$data/updated"
+  fi
+  k=0
+  for file in ${wanted[@]+"${wanted[@]}"}; do
+    k=$((k + 1))
+    cp "$file" "$tmp/rules$k"
+    echo >>"$tmp/rules$k"
+  done
+  [ "$k" -gt 0 ] || : >"$tmp/rules0"
+
+  # The lists are foreign input. Only names made of these characters get through,
+  # so nothing in them can end a line of the config or add an option to it.
+  set +f
+  cat "$tmp"/rules* | tr -d '\r' | tr '[:upper:]' '[:lower:]' | awk -v blocked="$tmp/blocked" -v excepted="$tmp/excepted" '
   function valid(d) {
     return length(d) <= 253 && d ~ /^([a-z0-9_]([a-z0-9_-]*[a-z0-9_])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/
   }
@@ -56,24 +126,24 @@ cat "$tmp"/list* | tr -d '\r' | tr '[:upper:]' '[:lower:]' | awk -v blocked="$tm
   /^\|\|[^\/^$*]+\^(\$(all|doc|document))?$/ { d = substr($0, 3); sub(/\^.*/, "", d); if (valid(d)) print d > blocked; next }
   /^(0\.0\.0\.0|127\.0\.0\.1)[ \t]+[^ \t]+$/ { if (valid($2) && $2 != "localhost.localdomain") print $2 > blocked }
 '
-touch "$tmp/blocked" "$tmp/excepted"
+  set -f
+  touch "$tmp/blocked" "$tmp/excepted"
 
-# Your exceptions and the hosts the lists come from.
-{
-  for url in $urls; do
-    host=${url#https://}
-    echo "${host%%/*}"
-  done
-  [ ! -f "$allow" ] || sed -e 's/#.*//' -e 's/[[:space:]]//g' "$allow" | tr '[:upper:]' '[:lower:]' |
-    grep -E '^[a-z0-9_.-]+$' || true
-} | sort -u >"$tmp/allow"
+  # Your exceptions and the hosts the lists come from.
+  {
+    printf '%s' "$hosts" | sed 's|/.*||'
+    {
+      sed -n 's/^allow //p' "$tmp/request"
+      [ ! -f "$allow" ] || sed -e 's/#.*//' -e 's/[[:space:]]//g' "$allow"
+    } | tr '[:upper:]' '[:lower:]' | grep -E '^[a-z0-9_.-]+$' || true
+  } | sort -u >"$tmp/allow"
 
-{
-  echo "# Written by blocklist.sh. Do not edit: changes are overwritten."
-  echo "server:"
-  # The app resolves this name to see whether the blocker answers it.
-  echo '    local-zone: "threadgate.home.arpa." static'
-  echo '    local-data: "blocker.threadgate.home.arpa. A 10.66.0.1"'
+  {
+    echo "# Written by blocklist.sh. Do not edit: changes are overwritten."
+    echo "server:"
+    # The app resolves this name to see whether the blocker answers it.
+    echo '    local-zone: "threadgate.home.arpa." static'
+    echo '    local-data: "blocker.threadgate.home.arpa. A 10.66.0.1"'
   sort -u "$tmp/blocked" | awk -v allowfile="$tmp/allow" -v exceptfile="$tmp/excepted" '
     function below(d, set,    s) {
       for (s = d; s != ""; ) {
@@ -92,29 +162,38 @@ touch "$tmp/blocked" "$tmp/excepted"
       for (d in allowed) { p = d; if (sub(/^[^.]*\./, "", p) && below(p, block)) print "    local-zone: \"" d ".\" always_transparent" }
     }
   '
-} >"$tmp/conf"
+  } >"$tmp/conf"
 
-count=$(grep -c always_nxdomain "$tmp/conf" || true)
-[ "$count" -ge "$minimum" ] || {
-  echo "Abbruch: nur $count Domains, erwartet mindestens $minimum. Der bisherige Stand bleibt." >&2
-  exit 1
+  count=$(grep -c always_nxdomain "$tmp/conf" || true)
+  # With every list on, a small result means something went wrong upstream.
+  if ! grep -q '^off ' "$tmp/request"; then
+    [ "$count" -ge "$minimum" ] || fail "Nur $count Domains, erwartet mindestens $minimum."
+  fi
+
+  mkdir -p "$(dirname "$conf")"
+  [ ! -f "$conf" ] || cp "$conf" "$tmp/previous"
+  restore() {
+    if [ -f "$tmp/previous" ]; then cp "$tmp/previous" "$conf"; else rm -f "$conf"; fi
+  }
+  install -m 644 "$tmp/conf" "$conf"
+  if ! unbound-checkconf >/dev/null; then
+    restore
+    fail "Unbound lehnt die Liste ab."
+  fi
+  if ! systemctl reload unbound; then
+    restore
+    systemctl restart unbound
+    fail "Unbound ließ sich nicht neu laden."
+  fi
+  done_refresh=$refresh
+  report ok "$count"
+  echo "Blocker aktiv: $count Domains."
 }
 
-mkdir -p "$(dirname "$conf")"
-[ ! -f "$conf" ] || cp "$conf" "$tmp/previous"
-restore() {
-  if [ -f "$tmp/previous" ]; then cp "$tmp/previous" "$conf"; else rm -f "$conf"; fi
-}
-install -m 644 "$tmp/conf" "$conf"
-if ! unbound-checkconf >/dev/null; then
-  restore
-  echo "Abbruch: Unbound lehnt die Liste ab. Der bisherige Stand bleibt." >&2
-  exit 1
-fi
-if ! systemctl reload unbound; then
-  restore
-  systemctl restart unbound
-  echo "Abbruch: Unbound ließ sich nicht neu laden. Der bisherige Stand bleibt." >&2
-  exit 1
-fi
-echo "Blocker aktiv: $count Domains."
+# The panel may write again while this runs; systemd would not start it twice.
+while :; do
+  read_request >"$tmp/request"
+  apply
+  read_request | cmp -s - "$tmp/request" && break
+  mode=--apply
+done
