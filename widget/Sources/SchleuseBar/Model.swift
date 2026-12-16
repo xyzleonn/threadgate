@@ -55,6 +55,20 @@ final class Model {
     }
     private(set) var launchError: String?
 
+    /// What the user wants; `killActive` is what the firewall really does.
+    var killSwitch = UserDefaults.standard.bool(forKey: "killSwitch") {
+        didSet {
+            UserDefaults.standard.set(killSwitch, forKey: "killSwitch")
+            Task { await applyKillSwitch() }
+        }
+    }
+    private(set) var killActive = false
+    private(set) var killError: String?
+    let killInstalled = KillSwitch().installed
+    /// Traffic is blocked and there is no tunnel to carry it.
+    var blocked: Bool { killActive && state != .connected }
+    private var lastKillCheck = Date.distantPast
+
     /// The tunnel's name in the WireGuard app.
     let name = UserDefaults.standard.string(forKey: "tunnel") ?? "schleuse"
     private var last: (counters: Counters, at: Date)?
@@ -100,6 +114,35 @@ final class Model {
             rates = .zero
         }
         update()
+        if !busy, killInstalled, Date().timeIntervalSince(lastKillCheck) >= 5 {
+            await applyKillSwitch()
+        }
+    }
+
+    /// Reads the firewall and corrects it if it differs from the wish.
+    private func applyKillSwitch() async {
+        guard killInstalled else { return }
+        lastKillCheck = Date()
+        let wanted = killSwitch
+        let current = state
+        let result = await Task.detached { () -> Bool? in
+            let guardian = KillSwitch()
+            guard let active = guardian.active() else { return nil }
+            guard let verb = KillSwitch.correction(wanted: wanted, state: current, active: active) else { return active }
+            guardian.run(verb)
+            return guardian.active()
+        }.value
+        killActive = result ?? killActive
+        killError = result == nil ? "Die Firewall lässt sich nicht abfragen. Installiere den Kill Switch neu." : nil
+    }
+
+    /// Opens the internet again without giving up the setting.
+    func liftBlock() {
+        Task {
+            await Task.detached { _ = KillSwitch().run(.off) }.value
+            lastKillCheck = .distantPast
+            await refresh()
+        }
     }
 
     private func update() {
@@ -132,8 +175,15 @@ final class Model {
         connectFailed = false
         state = connect ? .connecting : .disconnecting
         update()
+        let wanted = killSwitch
         Task {
-            await Task.detached { connect ? vpn.connect() : vpn.disconnect() }.value
+            // Block before connecting, so nothing slips out in between; lift it
+            // before disconnecting, because that is what the user asked for.
+            await Task.detached {
+                if connect, wanted { KillSwitch().run(.on) }
+                if !connect { KillSwitch().run(.off) }
+                connect ? vpn.connect() : vpn.disconnect()
+            }.value
             // Wait until macOS reports the goal, at most 15 seconds.
             let goal: TunnelState = connect ? .connected : .disconnected
             for _ in 0..<50 {
@@ -141,6 +191,7 @@ final class Model {
                 if await Task.detached(operation: { vpn.state() }).value == goal { break }
             }
             busy = false
+            lastKillCheck = .distantPast
             await refresh()
             if connect, state == .disconnected {
                 connectFailed = true

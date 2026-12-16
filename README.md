@@ -85,7 +85,7 @@ mehreren hundert Mbit/s hoch.
 
 - **Keine Anonymität.** Der Server läuft auf deinen Namen; Webseiten sehen seine Adresse.
 - Das Panel spricht HTTP. Verschlüsselt ist der Weg durch den Tunnel, nicht die Seite selbst.
-- Kein Kill Switch: Ohne Tunnel geht Traffic den normalen Weg.
+- Den Kill Switch gibt es nur auf dem Mac und nach eigener Installation ([docs/widget.md](docs/widget.md)).
 - Ein Server, ein Admin. Die Anmeldesperre liegt im Speicher und beginnt nach einem Neustart neu.
 - Sicherheitsupdates kommen automatisch, ein neuer Kernel wirkt aber erst nach `ssh schleuse reboot`.
 - Die Netze und `eth0` sind in Vorlagen und Service fest eingetragen.

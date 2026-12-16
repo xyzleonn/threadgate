@@ -10,6 +10,7 @@ struct ConnectionView: View {
         ScrollView {
             VStack(spacing: 16) {
                 header(style)
+                if model.blocked { blockedNotice }
                 Orb(phase: model.phase, action: model.toggle).padding(.vertical, 8)
                 VStack(spacing: 6) {
                     Text(style.title).font(.title.weight(.bold)).foregroundStyle(Theme.text)
@@ -26,6 +27,7 @@ struct ConnectionView: View {
                     stat("Upload", "arrow.up", model.isUp ? formatRate(model.rates.up) : "–")
                     address
                 }
+                killCard
             }
             .padding(.horizontal, 40)
             .padding(.bottom, 32)
@@ -62,6 +64,51 @@ struct ConnectionView: View {
                     .help("Seit die App den Tunnel verbunden sieht")
             }
         }
+    }
+
+    private var blockedNotice: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "hand.raised.fill").foregroundStyle(Theme.warning).accessibilityHidden(true)
+            Text("Der Kill Switch sperrt dein Internet, bis der Tunnel wieder steht.")
+                .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            Button("Sperre aufheben", action: model.liftBlock).buttonStyle(.glass)
+        }
+        .padding(14)
+        .card()
+    }
+
+    private var killCard: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "lock.fill")
+                .font(.title2)
+                .foregroundStyle(Theme.danger)
+                .frame(width: 44, height: 44)
+                .background(Theme.danger.opacity(0.12), in: .rect(cornerRadius: 12))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Kill Switch").font(.headline).foregroundStyle(Theme.text)
+                Text(killText)
+                    .font(.callout)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Toggle("Kill Switch", isOn: Bindable(model).killSwitch)
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .disabled(!model.killInstalled)
+        }
+        .padding(16)
+        .card()
+    }
+
+    private var killText: String {
+        if !model.killInstalled { return "Einmal installieren: sudo ./widget/killswitch/install.sh" }
+        if let error = model.killError { return error }
+        if model.killActive { return "Aktiv: Ohne Tunnel geht nichts raus." }
+        return model.killSwitch ? "Schaltet sich beim Verbinden ein." : "Blockiert Internet, wenn der Tunnel abbricht."
     }
 
     private var server: some View {

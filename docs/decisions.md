@@ -177,3 +177,10 @@ Die Schleusen-Grafik entfällt, die Übersicht zeigt die Geräte gleich unter de
 Die App zeigt das Web-Panel in einem `WKWebView`, das nur `10.66.0.1` laden darf, statt die Verwaltung neu zu
 bauen. Zwei rein lesende Zugriffe sind neu: `/api/health` durch den Tunnel und die Zeile `RemoteAddress` aus
 `scutil --nc show`. Tunnel, Schlüssel, Routing und Entitlements sind unverändert.
+
+## D-37 · 2026-12-16 · Kill Switch
+
+`pf`-Anker unter `com.apple/` (keine Änderung an `/etc/pf.conf`), geschaltet über ein root-eigenes Skript mit
+festen Befehlen und `NOPASSWD` in sudoers. Eine Network Extension mit `includeAllNetworks` bräuchte einen
+bezahlten Entwickler-Account. Nach Neustart aus (Notausgang), Heimnetz offen außer DNS, manuelles Trennen
+hebt die Sperre auf.

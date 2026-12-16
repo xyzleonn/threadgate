@@ -56,5 +56,10 @@ final class Delegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    // Quitting must not leave the Mac cut off with no switch to reach.
+    func applicationWillTerminate(_: Notification) {
+        KillSwitch().run(.off)
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
 }

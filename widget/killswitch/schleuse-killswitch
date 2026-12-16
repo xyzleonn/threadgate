@@ -1,0 +1,68 @@
+#!/bin/sh
+# Schleuse kill switch: with it on, this Mac only sends through the tunnel.
+# Runs as root through sudo. Takes one fixed word; everything else comes from
+# a root-owned file, so no caller can widen the rules.
+set -eu
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+# macOS evaluates anchors below com.apple/ without changing /etc/pf.conf.
+ANCHOR=com.apple/000.Schleuse
+CONF=${SCHLEUSE_KS_CONF:-/etc/schleuse-killswitch.conf}
+TOKEN=/var/run/schleuse-killswitch.token
+
+# Under sudo the environment is reset, so CONF cannot be redirected there.
+value() { sed -n "s/^$1=\([0-9a-fA-F.:]*\)\$/\1/p" "$CONF"; }
+
+rules() {
+  server=$(value SERVER) port=$(value PORT) v4=$(value TUNNEL4) v6=$(value TUNNEL6)
+  [ -n "$server" ] && [ -n "$port" ] && [ -n "$v4" ] && [ -n "$v6" ] || {
+    echo "unvollständige Konfiguration: $CONF" >&2
+    exit 1
+  }
+  cat <<RULES
+pass out quick on lo0 all no state
+pass out quick inet from $v4 to any no state
+pass out quick inet6 from $v6 to any no state
+pass out quick proto udp from any to $server port $port no state
+pass out quick inet proto udp from any port 68 to any port 67 no state
+pass out quick inet6 proto udp from any port 546 to any port 547 no state
+pass out quick inet6 proto icmp6 from any to { fe80::/10, ff02::/16 } no state
+block drop out quick proto { tcp, udp } from any to any port { 53, 853 }
+pass out quick inet from any to { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 224.0.0.0/4, 255.255.255.255 } no state
+pass out quick inet6 from any to { fe80::/10, ff02::/16 } no state
+block drop out quick all
+RULES
+}
+
+is_on() {
+  pfctl -s info 2>/dev/null | grep -q '^Status: Enabled' &&
+    pfctl -a "$ANCHOR" -s rules 2>/dev/null | grep -q '^block'
+}
+
+on() {
+  list=$(rules)
+  printf '%s\n' "$list" | pfctl -q -a "$ANCHOR" -f - 2>/dev/null
+  # -E counts references, so switching pf off again never affects others.
+  [ -s "$TOKEN" ] || pfctl -E 2>&1 | sed -n 's/^Token : //p' >"$TOKEN"
+}
+
+off() {
+  pfctl -q -a "$ANCHOR" -F all 2>/dev/null || true
+  if [ -s "$TOKEN" ]; then
+    pfctl -X "$(cat "$TOKEN")" >/dev/null 2>&1 || true
+    rm -f "$TOKEN"
+  fi
+}
+
+[ $# -eq 1 ] || { echo "Aufruf: $0 on|off|status|test|rules" >&2; exit 2; }
+case $1 in
+  on) on ;;
+  off) off ;;
+  status) if is_on; then echo on; else echo off; fi ;;
+  # For the first try: switches itself off again after two minutes.
+  test)
+    nohup sh -c "sleep 120; '$0' off" >/dev/null 2>&1 &
+    on
+    ;;
+  rules) rules ;;
+  *) echo "unbekannt: $1" >&2; exit 2 ;;
+esac

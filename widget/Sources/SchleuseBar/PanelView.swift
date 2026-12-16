@@ -28,6 +28,10 @@ struct PanelView: View {
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if model.blocked {
+                Text("Kill Switch: Internet gesperrt.").font(.callout).foregroundStyle(Theme.danger)
+                Button("Sperre aufheben", action: model.liftBlock).buttonStyle(.glass)
+            }
             if model.phase != .missing {
                 HStack(spacing: 8) {
                     rate("Download", "arrow.down", model.rates.down)

@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 # SwiftUI macros need the full Xcode, not only the command line tools.
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
+./killswitch/test.sh
 swift test
 swift build -c release
 app=build/Schleuse.app
