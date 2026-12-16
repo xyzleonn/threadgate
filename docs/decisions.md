@@ -142,3 +142,9 @@ kein Docker. Der Dienst läuft als `schleuse` mit nur `CAP_NET_ADMIN`. `schleuse
 
 Installiert (Version 6e5dcbd), Probe-Wiederherstellung ok, Neustart überstanden: Dienste aktiv, beide manuellen
 Peers wieder verbunden. Von außen über IPv4: TCP 22 offen; 53, 80, 443, 8787 zu. IPv6 von außen nicht geprüft.
+
+## D-32 · 2026-12-16 · Widget ist eine Mac-App
+
+Die Vorgabe nannte DMS und Hyprland, das war ein Fehler (Leon). SwiftUI-Menüleisten-App, gesteuert über
+`scutil --nc` (kein root), Zähler vom Tunnel-Interface, Farben aus dem Panel, ⌃⌥V statt Hyprland-Kürzel.
+Der Kill Switch ist zurückgestellt: auf macOS braucht er eine `pf`-Regel mit root.
