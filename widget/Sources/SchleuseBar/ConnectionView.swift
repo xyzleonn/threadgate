@@ -8,7 +8,9 @@ struct ConnectionView: View {
     var body: some View {
         let style = PhaseStyle(model.phase)
         GeometryReader { area in
-            let compact = area.size.height < 625
+            // The large layout needs about 760 points; below that it would scroll
+            // and cut off the connect button.
+            let compact = area.size.height < 760
             ScrollView {
                 VStack(spacing: compact ? 10 : 16) {
                     if let error = model.operationError {
@@ -55,6 +57,7 @@ struct ConnectionView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 24)
             }
+            .defaultScrollAnchor(.top)
         }
     }
 
