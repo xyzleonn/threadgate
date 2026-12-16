@@ -14,18 +14,18 @@ private func dynamic(_ light: NSColor, _ dark: NSColor) -> Color {
 /// Semantic colours. Text uses darker variants in light mode, so that it
 /// stays readable (WCAG AA); the brighter ones are for fills and glows.
 enum Theme {
-    static let backgroundTop = dynamic(rgb(0xE8F4FD), rgb(0x0B0F17))
-    static let backgroundBottom = dynamic(rgb(0xF3F5FC), rgb(0x121826))
+    static let backgroundTop = dynamic(rgb(0xF5F9FF), rgb(0x0E1521))
+    static let backgroundBottom = dynamic(rgb(0xEDF2FB), rgb(0x0A0E16))
     static let glass = dynamic(rgb(0xFFFFFF, 0.70), rgb(0xFFFFFF, 0.06))
     static let solid = dynamic(rgb(0xFFFFFF), rgb(0x1B2333))
     static let border = dynamic(rgb(0xFFFFFF, 0.80), rgb(0xFFFFFF, 0.10))
     static let text = dynamic(rgb(0x111827), rgb(0xF1F5F9))
-    static let secondary = dynamic(rgb(0x526077), rgb(0x94A3B8))
+    static let secondary = dynamic(rgb(0x526077), rgb(0xAAB9D0))
     static let accent = dynamic(rgb(0x3478F6), rgb(0x4C8DFF))
     static let accentText = dynamic(rgb(0x1D5ED8), rgb(0x6EA3FF))
-    static let success = dynamic(rgb(0x34A853), rgb(0x4ADE80))
-    static let warning = dynamic(rgb(0xD99A06), rgb(0xE8BA5C))
-    static let danger = dynamic(rgb(0xE0465A), rgb(0xFF6B7D))
+    static let success = dynamic(rgb(0x087849), rgb(0x4ADE80))
+    static let warning = dynamic(rgb(0x895100), rgb(0xE8BA5C))
+    static let danger = dynamic(rgb(0xB42240), rgb(0xFF95A4))
 }
 
 /// One pane of glass. Solid with "Reduce Transparency", outlined with
@@ -34,19 +34,19 @@ struct Card: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var scheme
-    var radius: CGFloat = 20
+    var radius: CGFloat = 18
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
             .background(reduceTransparency ? Theme.solid : Theme.glass, in: shape)
             .overlay(shape.strokeBorder(contrast == .increased ? Theme.secondary : Theme.border))
-            .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.06), radius: 14, y: 8)
+            .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.045), radius: 10, y: 5)
     }
 }
 
 extension View {
-    func card(radius: CGFloat = 20) -> some View { modifier(Card(radius: radius)) }
+    func card(radius: CGFloat = 18) -> some View { modifier(Card(radius: radius)) }
 }
 
 struct Backdrop: View {
@@ -54,10 +54,39 @@ struct Backdrop: View {
         LinearGradient(
             colors: [Theme.backgroundTop, Theme.backgroundBottom], startPoint: .top, endPoint: .bottom
         )
+        .overlay {
+            RadialGradient(colors: [Theme.accent.opacity(0.13), .clear], center: .init(x: 0.5, y: 0.28),
+                           startRadius: 0, endRadius: 390)
+        }
         .ignoresSafeArea()
     }
 }
 
-extension EnvironmentValues {
-    @Entry var motion: Animation = .spring(duration: 0.32, bounce: 0.18)
+struct ControlFeedback: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(enabled ? (configuration.isPressed ? 0.72 : 1) : 0.48)
+            .background(Theme.accent.opacity(hovered && enabled ? 0.09 : 0), in: Capsule())
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
+            .onHover { hovered = $0 }
+    }
+}
+
+struct RowIcon: View {
+    let name: String
+    var color = Theme.accentText
+
+    var body: some View {
+        Image(systemName: name)
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(color)
+            .frame(width: 40, height: 40)
+            .background(color.opacity(0.10), in: .rect(cornerRadius: 12))
+            .accessibilityHidden(true)
+    }
 }

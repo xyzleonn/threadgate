@@ -23,7 +23,8 @@
       route = current();
       window.scrollTo(0, 0);
     };
-    if (!document.startViewTransition) return change();
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return change();
     const transition = document.startViewTransition(async () => {
       change();
       await Promise.resolve();

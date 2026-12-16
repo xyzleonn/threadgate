@@ -30,7 +30,7 @@ struct SchleuseBarApp: App {
                 .onDisappear { NSApp.setActivationPolicy(.accessory) }
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 820, height: 880)
+        .defaultSize(width: 760, height: 800)
         .restorationBehavior(.disabled)
 
         MenuBarExtra {

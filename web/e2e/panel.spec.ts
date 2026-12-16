@@ -166,3 +166,29 @@ test('logout cancels pending stream retries', async ({ page }) => {
   await page.waitForTimeout(3500);
   expect(streams).toBe(1);
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test('embedded panel follows macOS in ' + colorScheme, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 580, height: 480 });
+    await page.addInitScript(() => {
+      const mark = () => {
+        if (!document.documentElement) return;
+        document.documentElement.dataset.embedded = 'mac';
+        observer.disconnect();
+      };
+      const observer = new MutationObserver(mark);
+      observer.observe(document, { childList: true });
+      mark();
+    });
+    await login(page);
+    await page.goto('/#/einstellungen');
+    await expect(page.getByRole('heading', { name: 'Server', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Darstellung' })).toHaveCount(0);
+    await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme);
+    await expect(page.locator('nav')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  });
+}

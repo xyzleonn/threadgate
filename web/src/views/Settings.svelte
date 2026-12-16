@@ -39,7 +39,7 @@
   load();
 
   async function setTheme(theme: Theme) {
-    if (theme === app.theme) return;
+    if (app.embedded || theme === app.theme) return;
     app.applyTheme(theme);
     try {
       await api('PATCH', '/settings', { theme });
@@ -93,20 +93,22 @@
   }
 </script>
 
-<header class="page-head"><h1>Einstellungen</h1></header>
+<header class="page-head"><h1>{app.embedded ? 'Server' : 'Einstellungen'}</h1></header>
 
-<section class="panel">
-  <h2>Darstellung</h2>
-  <Segmented
-    label="Darstellung"
-    bind:value={theme}
-    options={[
-      { value: 'system', label: 'System' },
-      { value: 'light', label: 'Hell' },
-      { value: 'dark', label: 'Dunkel' },
-    ]}
-  />
-</section>
+{#if !app.embedded}
+  <section class="panel">
+    <h2>Darstellung</h2>
+    <Segmented
+      label="Darstellung"
+      bind:value={theme}
+      options={[
+        { value: 'system', label: 'System' },
+        { value: 'light', label: 'Hell' },
+        { value: 'dark', label: 'Dunkel' },
+      ]}
+    />
+  </section>
+{/if}
 
 {#if loadError}
   <Banner tone="bad" title="Die Einstellungen konnten nicht geladen werden">

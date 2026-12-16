@@ -61,8 +61,8 @@
   );
   --bounce: linear(0, 0.05 3%, 0.35 10%, 0.72 19%, 0.95 29%, 1.025 40%, 1.012 55%, 1);
   --quick: 220ms var(--spring);
-  --motion: 380ms var(--spring);
-  --pop: 500ms var(--bounce);
+  --motion: 240ms var(--spring);
+  --pop: 260ms var(--bounce);
   --touch: 44px;
   --font: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', sans-serif;
   --blur: blur(32px) saturate(180%);
@@ -178,7 +178,9 @@
     var(--shadow);
 }
 @media (prefers-contrast: more) {
-  :root {
+  :root,
+  :root[data-theme],
+  :root:not([data-theme='light']) {
     --line: var(--line-strong);
     --rim: var(--line-strong);
   }
@@ -188,7 +190,10 @@
   display: none;
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root {
+  :root,
+  :root[data-theme],
+  :root:not([data-theme='light']) {
+    --blur: none;
     --glass: var(--surface);
     --glass-strong: var(--surface);
   }
@@ -217,7 +222,7 @@
   animation: page-out 140ms ease-in both;
 }
 ::view-transition-new(page) {
-  animation: page-in 420ms var(--spring) both;
+  animation: page-in 220ms var(--spring) both;
 }
 @keyframes page-out {
   to {
@@ -227,7 +232,7 @@
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(6px);
   }
 }
 
@@ -239,5 +244,29 @@
   ::view-transition-new(page) {
     transition-duration: 0s !important;
     animation: none !important;
+  }
+}
+
+:root[data-embedded] {
+  --radius-l: 18px;
+  --text-m: 0.875rem;
+  --text-xl: 1.625rem;
+}
+:root[data-embedded] .shell {
+  max-width: 728px;
+}
+:root[data-embedded] main {
+  padding: 12px 24px 64px;
+}
+:root[data-embedded] .toasts {
+  bottom: 24px;
+  max-width: calc(100% - 96px);
+  white-space: normal;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .panel,
+  dialog,
+  dialog::backdrop {
+    backdrop-filter: none !important;
   }
 }

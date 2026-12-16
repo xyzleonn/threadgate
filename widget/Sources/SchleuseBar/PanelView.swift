@@ -36,7 +36,7 @@ struct PanelView: View {
             }
             if model.blocked {
                 Text("Kill Switch: Internet gesperrt.").font(.callout).foregroundStyle(Theme.danger)
-                Button("Sperre aufheben", action: model.liftBlock).buttonStyle(.glass)
+                Button("Sperre aufheben", action: model.liftBlock).buttonStyle(MenuAction()).disabled(model.busy)
             }
             if model.phase != .missing {
                 HStack(spacing: 8) {
@@ -44,11 +44,16 @@ struct PanelView: View {
                     rate("Upload", "arrow.up", model.rates?.up)
                 }
                 Button(action: model.toggle) {
-                    Text(model.isUp ? "Trennen" : "Verbinden").frame(maxWidth: .infinity)
+                    Text(style.action)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(Color(red: 0.1, green: 0.32, blue: 0.76), in: Capsule())
                 }
-                .controlSize(.extraLarge)
-                .buttonStyle(.glassProminent)
-                .disabled(model.busy || model.state == .connecting || model.state == .disconnecting)
+                .buttonStyle(ControlFeedback())
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .accessibilityValue(style.title)
+                .disabled(model.quitting || model.busy || model.state == .connecting || model.state == .disconnecting)
                 .help(model.shortcutAvailable ? "Tastenkürzel: ⌃⌥V" : "Tastenkürzel nicht verfügbar")
             }
             HStack {
@@ -59,12 +64,12 @@ struct PanelView: View {
                 Spacer()
                 Button("Beenden") { NSApp.terminate(nil) }
             }
-            .buttonStyle(.glass)
+            .buttonStyle(MenuAction())
         }
         .padding(16)
-        .frame(width: 280)
+        .frame(width: 316)
         .background(Backdrop())
-        .tint(Theme.accent)
+        .tint(Theme.accentText)
     }
 
     private func rate(_ label: String, _ icon: String, _ value: Double?) -> some View {
@@ -73,11 +78,22 @@ struct PanelView: View {
             Text(value.map(formatRate) ?? "–")
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
-                .contentTransition(.numericText())
+                .lineLimit(1).minimumScaleFactor(0.8)
                 .foregroundStyle(Theme.text)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .card(radius: 14)
+        .card(radius: 16)
+    }
+}
+
+private struct MenuAction: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 32)
+            .background(configuration.isPressed ? Theme.accent.opacity(0.20) : Theme.glass, in: Capsule())
+            .glassEffect(.regular.interactive(), in: .capsule)
     }
 }

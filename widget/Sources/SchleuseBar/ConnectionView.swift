@@ -7,55 +7,50 @@ struct ConnectionView: View {
 
     var body: some View {
         let style = PhaseStyle(model.phase)
-        ScrollView {
-            VStack(spacing: 16) {
-                header(style)
-                if let error = model.operationError {
-                    Text(error).font(.callout).foregroundStyle(Theme.danger)
+        GeometryReader { area in
+            let compact = area.size.height < 625
+            ScrollView {
+                VStack(spacing: compact ? 10 : 16) {
+                    if let error = model.operationError {
+                        Text(error).font(.callout).foregroundStyle(Theme.danger)
+                    }
+                    if model.blocked { blockedNotice }
+                    Orb(phase: model.phase, action: model.toggle, compact: compact)
+                        .disabled(model.busy)
+                        .padding(.vertical, compact ? 4 : 16)
+                    VStack(spacing: 6) {
+                        HStack(spacing: 9) {
+                            Circle().fill(style.colour).frame(width: 10, height: 10).accessibilityHidden(true)
+                            Text(style.title).font(.system(size: 26, weight: .semibold, design: .rounded))
+                                .foregroundStyle(Theme.text)
+                        }
+                        Text(style.hint).foregroundStyle(Theme.secondary)
+                        duration.frame(height: 20)
+                    }
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                    VStack(spacing: 0) {
+                        server
+                        Divider().padding(.horizontal, 16)
+                        HStack(spacing: 0) {
+                            stat("Download", "arrow.down", model.rates.map { formatRate($0.down) } ?? "–")
+                            Divider().frame(height: 36)
+                            stat("Upload", "arrow.up", model.rates.map { formatRate($0.up) } ?? "–")
+                            Divider().frame(height: 36)
+                            address
+                        }
+                    }
+                    .card()
+                    killCard
                 }
-                if model.blocked { blockedNotice }
-                Orb(phase: model.phase, action: model.toggle).disabled(model.busy).padding(.vertical, 8)
-                VStack(spacing: 6) {
-                    Text(style.title).font(.title.weight(.bold)).foregroundStyle(Theme.text)
-                    Text(style.hint)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(Theme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    duration
-                }
-                .accessibilityElement(children: .combine)
-                server
-                HStack(spacing: 12) {
-                    stat("Download", "arrow.down", model.rates.map { formatRate($0.down) } ?? "–")
-                    stat("Upload", "arrow.up", model.rates.map { formatRate($0.up) } ?? "–")
-                    address
-                }
-                killCard
+                .padding(.vertical, compact ? 6 : 12)
+                .frame(maxWidth: 680)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 24)
             }
-            .padding(.horizontal, 40)
-            .padding(.bottom, 32)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
         }
-    }
-
-    private func header(_ style: PhaseStyle) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Verbindung").font(.title2.weight(.semibold)).foregroundStyle(Theme.text)
-                Text("WireGuard-Tunnel zu deinem Server").foregroundStyle(Theme.secondary)
-            }
-            Spacer()
-            HStack(spacing: 8) {
-                Circle().fill(style.colour).frame(width: 9, height: 9)
-                Text(style.pill).font(.callout.weight(.medium)).foregroundStyle(Theme.text)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 9)
-            .card(radius: 18)
-            .accessibilityElement(children: .combine)
-        }
-        .padding(.top, 8)
     }
 
     @ViewBuilder private var duration: some View {
@@ -65,7 +60,11 @@ struct ConnectionView: View {
                     .monospacedDigit()
                     .foregroundStyle(Theme.secondary)
                     .help("Seit die App den Tunnel verbunden sieht")
+                    .accessibilityLabel("Beobachtete Verbindungsdauer")
+                    .accessibilityValue(formatDuration(context.date.timeIntervalSince(since)))
             }
+        } else {
+            Color.clear.frame(height: 20).accessibilityHidden(true)
         }
     }
 
@@ -76,20 +75,16 @@ struct ConnectionView: View {
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
-            Button("Sperre aufheben", action: model.liftBlock).buttonStyle(.glass)
+            Button("Sperre aufheben", action: model.liftBlock).buttonStyle(.glass).disabled(model.busy)
         }
-        .padding(14)
+        .padding(16)
         .card()
     }
 
     private var killCard: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "lock.fill")
-                .font(.title2)
-                .foregroundStyle(Theme.danger)
-                .frame(width: 44, height: 44)
-                .background(Theme.danger.opacity(0.12), in: .rect(cornerRadius: 12))
-                .accessibilityHidden(true)
+        HStack(spacing: 12) {
+            RowIcon(name: model.killActive ? "lock.fill" : "lock.open",
+                    color: model.killError != nil ? Theme.danger : (model.killActive ? Theme.success : Theme.secondary))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Kill Switch").font(.headline).foregroundStyle(Theme.text)
                 Text(killText)
@@ -101,7 +96,8 @@ struct ConnectionView: View {
             Toggle("Kill Switch", isOn: Bindable(model).killSwitch)
                 .toggleStyle(.switch)
                 .labelsHidden()
-                .disabled(!model.killInstalled || model.busy)
+                .accessibilityHint(killText)
+                .disabled(!model.killInstalled || model.busy || model.quitting)
         }
         .padding(16)
         .card()
@@ -116,17 +112,13 @@ struct ConnectionView: View {
     }
 
     private var server: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "server.rack")
-                .font(.title2)
-                .foregroundStyle(Theme.accentText)
-                .frame(width: 44, height: 44)
-                .background(Theme.accent.opacity(0.12), in: .rect(cornerRadius: 12))
-                .accessibilityHidden(true)
+        HStack(spacing: 12) {
+            RowIcon(name: "server.rack")
             VStack(alignment: .leading, spacing: 2) {
-                Text("Dein Server").font(.headline).foregroundStyle(Theme.text)
+                Text("WireGuard-Server").font(.headline).foregroundStyle(Theme.text)
                 Text(model.endpoint ?? "Adresse unbekannt")
                     .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
             Spacer()
@@ -140,7 +132,6 @@ struct ConnectionView: View {
             }
         }
         .padding(16)
-        .card()
         .accessibilityElement(children: .combine)
     }
 
@@ -163,12 +154,11 @@ struct ConnectionView: View {
             Text(value)
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
-                .contentTransition(.numericText())
+                .lineLimit(1).minimumScaleFactor(0.8)
                 .foregroundStyle(Theme.text)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .card()
+        .padding(16)
         .accessibilityElement(children: .combine)
     }
 
@@ -178,7 +168,7 @@ struct ConnectionView: View {
         let ip = model.isUp ? model.sample?.address : nil
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(model.isUp ? "VPN-IP" : "Deine IP").font(.callout).foregroundStyle(Theme.secondary)
+                Label("VPN-IP", systemImage: "network").font(.callout).foregroundStyle(Theme.secondary)
                 Spacer()
                 if let ip { CopyButton(value: ip) }
             }
@@ -189,8 +179,7 @@ struct ConnectionView: View {
                 .textSelection(.enabled)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .card()
+        .padding(16)
     }
 }
 
@@ -199,7 +188,7 @@ private struct CopyButton: View {
     @State private var copied = false
 
     var body: some View {
-        Button(copied ? "Kopiert" : "Kopieren") {
+        Button(copied ? "Kopiert" : "Kopieren", systemImage: copied ? "checkmark" : "doc.on.doc") {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(value, forType: .string)
             copied = true
@@ -208,9 +197,11 @@ private struct CopyButton: View {
                 copied = false
             }
         }
-        .buttonStyle(.plain)
+        .labelStyle(.iconOnly)
+        .buttonStyle(ControlFeedback())
+        .help(copied ? "Kopiert" : "VPN-IP kopieren")
         .font(.callout.weight(.medium))
         .foregroundStyle(Theme.accentText)
-        .accessibilityLabel("IP-Adresse kopieren")
+        .accessibilityLabel(copied ? "IP-Adresse kopiert" : "IP-Adresse kopieren")
     }
 }

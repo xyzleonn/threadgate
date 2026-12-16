@@ -9,6 +9,7 @@ export type Auth = 'checking' | 'login' | 'noAdmin' | 'offline' | 'ready';
 const STALE_AFTER_MS = 7000;
 
 class App {
+  readonly embedded = document.documentElement.dataset.embedded === 'mac';
   auth = $state<Auth>('checking');
   status = $state<Status | null>(null);
   devices = $state<Device[]>([]);
@@ -130,6 +131,12 @@ class App {
   }
 
   applyTheme(theme: Theme) {
+    // WebKit inherits the native window appearance. Keep the browser preference separate.
+    if (this.embedded) {
+      this.theme = 'system';
+      delete document.documentElement.dataset.theme;
+      return;
+    }
     this.theme = theme;
     localStorage.setItem('theme', theme);
     if (theme === 'system') delete document.documentElement.dataset.theme;

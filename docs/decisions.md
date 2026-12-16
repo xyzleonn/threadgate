@@ -211,3 +211,10 @@ derselben Schreibtransaktion abgeglichen. Beim Neu-Einrichten eines Geräts blei
 Traffic-Summen erhalten. Handshake und Zählerbasis beginnen neu. Die Statistik wartet während des
 Austauschs. Tests geben keine Konfigurationen in Fehlermeldungen aus. Playwright zeichnet keine
 Traces oder Seitenansichten zur Fehleranalyse auf.
+
+## D-41 · 2026-12-16 · Darstellung auf dem Mac
+
+Liquid Glass bleibt auf Navigation und Bedienelemente konzentriert. Server und Messwerte teilen eine
+ruhige Fläche. Bei geringer Fensterhöhe wird der Verbindungsknopf kleiner. Das eingebettete Panel
+folgt dem Erscheinungsbild des Mac-Fensters. Im Browser bleibt die eigene Einstellung erhalten.
+Bei reduzierter Bewegung entfallen die Rotation und die Seitenübergänge.

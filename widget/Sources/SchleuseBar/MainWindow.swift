@@ -46,7 +46,7 @@ struct MainWindow: View {
             content
         }
         .background(Backdrop())
-        .frame(minWidth: 720, minHeight: 760)
+        .frame(minWidth: 580, minHeight: 580)
         .tint(Theme.accent)
     }
 
@@ -63,7 +63,6 @@ struct MainWindow: View {
     /// The traffic lights are native; this is the other end of the title bar.
     private var brand: some View {
         HStack(spacing: 8) {
-            Spacer()
             Image(systemName: "lock.shield.fill")
                 .foregroundStyle(.white)
                 .frame(width: 26, height: 26)
@@ -72,38 +71,40 @@ struct MainWindow: View {
             Text("Schleuse").font(.headline).foregroundStyle(Theme.text)
         }
         .padding(.horizontal, 20)
-        .padding(.top, 10)
+        .padding(.top, 8)
     }
 
     private var tabs: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 2) {
             ForEach(Tab.allCases) { item in
                 Button {
-                    withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.2)) { tab = item }
+                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.22)) { tab = item }
                 } label: {
-                    VStack(spacing: 4) {
+                    VStack(spacing: 3) {
                         Image(systemName: item.icon).font(.system(size: 17))
-                        Text(item.label).font(.caption.weight(tab == item ? .semibold : .medium))
+                        Text(item.label).font(.callout.weight(.medium)).lineLimit(1).minimumScaleFactor(0.85)
                     }
                     .foregroundStyle(tab == item ? Theme.accentText : Theme.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .frame(maxWidth: .infinity, minHeight: 48)
                     .background {
                         if tab == item {
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(Theme.solid.opacity(0.85))
-                                .shadow(color: .black.opacity(0.08), radius: 6, y: 3)
+                            Capsule()
+                                .fill(Theme.accent.opacity(0.14))
                                 .matchedGeometryEffect(id: "tab", in: selection)
                         }
                     }
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ControlFeedback())
+                .help("\(item.label)  ⌘\(item.rawValue + 1)")
                 .keyboardShortcut(KeyEquivalent(Character("\(item.rawValue + 1)")))
                 .accessibilityAddTraits(tab == item ? .isSelected : [])
             }
         }
-        .padding(6)
-        .card(radius: 18)
-        .padding(.horizontal, 40)
+        .padding(5)
+        .background(Theme.glass, in: Capsule())
+        .glassEffect(.regular, in: .capsule)
+        .frame(maxWidth: 680)
+        .padding(.horizontal, 24)
     }
 }
