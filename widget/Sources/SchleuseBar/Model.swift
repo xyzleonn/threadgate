@@ -1,17 +1,48 @@
+import AppKit
 import Foundation
 import Observation
 import SchleuseCore
 import ServiceManagement
+
+enum Appearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .system: "Wie das System"
+        case .light: "Hell"
+        case .dark: "Dunkel"
+        }
+    }
+    var nsAppearance: NSAppearance? {
+        switch self {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
+    }
+}
 
 @MainActor @Observable
 final class Model {
     static let shared = Model()
 
     private(set) var state = TunnelState.disconnected
+    private(set) var phase = ConnectionPhase.disconnected
     private(set) var rates = Rates.zero
     /// When this app first saw the tunnel up. macOS does not tell others
     /// when it was really established.
     private(set) var since: Date?
+    /// When the server last answered through the tunnel.
+    private(set) var lastReply: Date?
+    private(set) var endpoint: String?
+
+    var appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system {
+        didSet {
+            UserDefaults.standard.set(appearance.rawValue, forKey: "appearance")
+            NSApp.appearance = appearance.nsAppearance
+        }
+    }
     var launchAtLogin = SMAppService.mainApp.status == .enabled {
         didSet {
             do {
@@ -27,7 +58,11 @@ final class Model {
     /// The tunnel's name in the WireGuard app.
     let name = UserDefaults.standard.string(forKey: "tunnel") ?? "schleuse"
     private var last: (counters: Counters, at: Date)?
+    private var latency: Int?
+    private var lastProbe = Date.distantPast
+    private var probing = false
     private var busy = false
+    private var connectFailed = false
 
     private init() {
         Task {
@@ -43,18 +78,49 @@ final class Model {
     func refresh() async {
         let vpn = SystemVPN(name: name)
         let (next, counters) = await Task.detached { (vpn.state(), tunnelCounters()) }.value
+        if endpoint == nil, next != .missing {
+            endpoint = await Task.detached { vpn.serverAddress() }.value
+        }
         state = next
-        guard next == .connected else {
+        if next == .connected {
+            connectFailed = false
+            since = since ?? Date()
+            if let counters {
+                let now = Date()
+                if let last { rates = .between(last.counters, counters, seconds: now.timeIntervalSince(last.at)) }
+                last = (counters, now)
+            }
+            probe()
+        } else {
             since = nil
             last = nil
+            lastReply = nil
+            latency = nil
+            lastProbe = .distantPast
             rates = .zero
-            return
         }
-        since = since ?? Date()
-        if let counters {
-            let now = Date()
-            if let last { rates = .between(last.counters, counters, seconds: now.timeIntervalSince(last.at)) }
-            last = (counters, now)
+        update()
+    }
+
+    private func update() {
+        phase = .from(
+            state: state, latency: latency,
+            replyAge: lastReply.map { Date().timeIntervalSince($0) },
+            upFor: since.map { Date().timeIntervalSince($0) } ?? 0,
+            connectFailed: connectFailed)
+    }
+
+    private func probe() {
+        guard !probing, Date().timeIntervalSince(lastProbe) >= 5 else { return }
+        probing = true
+        lastProbe = Date()
+        Task {
+            let result = await probeServer()
+            probing = false
+            guard state == .connected, let result else { return }
+            latency = result
+            lastReply = Date()
+            update()
         }
     }
 
@@ -63,12 +129,23 @@ final class Model {
         busy = true
         let vpn = SystemVPN(name: name)
         let connect = state == .disconnected
+        connectFailed = false
         state = connect ? .connecting : .disconnecting
+        update()
         Task {
             await Task.detached { connect ? vpn.connect() : vpn.disconnect() }.value
-            try? await Task.sleep(for: .milliseconds(400))
+            // Wait until macOS reports the goal, at most 15 seconds.
+            let goal: TunnelState = connect ? .connected : .disconnected
+            for _ in 0..<50 {
+                try? await Task.sleep(for: .milliseconds(300))
+                if await Task.detached(operation: { vpn.state() }).value == goal { break }
+            }
             busy = false
             await refresh()
+            if connect, state == .disconnected {
+                connectFailed = true
+                update()
+            }
         }
     }
 }

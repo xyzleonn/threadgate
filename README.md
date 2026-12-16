@@ -56,7 +56,7 @@ erreichbar. Nach einem Neustart des Servers startet alles von selbst.
 | Logs | `ssh schleuse journalctl -u schleuse -n 50` |
 
 Wiederherstellen, Kopie auf den Mac und Entfernen: [docs/deploy.md](docs/deploy.md).
-Menüleisten-App: [docs/widget.md](docs/widget.md).
+Mac-App: [docs/widget.md](docs/widget.md).
 
 ## Fehlerbehebung
 
@@ -101,7 +101,7 @@ Zusätzlich `golangci-lint` 2.x.
 make dev              # Backend mit simuliertem WireGuard + Panel → http://127.0.0.1:5173
 make check            # Format, Lint, Typen, Tests, Build, Installationstest
 cd web && npm run e2e # End-to-End-Tests (Chromium und WebKit)
-./widget/build.sh     # Mac-App testen und bauen
+./widget/install.sh   # Mac-App bauen und installieren
 ```
 
 Login lokal: `schleuse-entwicklung` (D-16). `serve -mock -demo` zeigt ein Beispielgerät mit Traffic.

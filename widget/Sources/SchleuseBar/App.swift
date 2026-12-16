@@ -22,6 +22,16 @@ struct SchleuseBarApp: App {
     }
 
     var body: some Scene {
+        Window("Schleuse", id: "main") {
+            MainWindow(model: model)
+                // In the Dock while the window is open, only in the menu bar otherwise.
+                .onAppear { NSApp.setActivationPolicy(.regular) }
+                .onDisappear { NSApp.setActivationPolicy(.accessory) }
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 820, height: 880)
+        .restorationBehavior(.disabled)
+
         MenuBarExtra {
             PanelView(model: model)
         } label: {
@@ -35,5 +45,16 @@ struct SchleuseBarApp: App {
 final class Delegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         HotKey.register()
+        NSApp.appearance = Model.shared.appearance.nsAppearance
+        // Started at login: stay in the menu bar.
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        if event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem {
+            DispatchQueue.main.async { NSApp.windows.first { $0.identifier?.rawValue == "main" }?.close() }
+        } else {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate()
+        }
     }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
 }

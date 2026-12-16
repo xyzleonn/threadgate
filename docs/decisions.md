@@ -167,3 +167,13 @@ Ursache.
 
 Privates Repo `xyzleonn/schleuse` als Sicherung des Codes (ohne Schlüssel und Datenbanken; die Schlüssel in
 `config_test.go` sind erfunden). IPv6 von außen geprüft: TCP 22 offen, 53, 80, 443 und 8787 zu.
+
+## D-36 · 2026-12-16 · Neues Design und Mac-App
+
+Vorgabe des Nutzers: ruhiges Liquid Glass mit blauem Akzent (ersetzt Lila), Tabs oben, keine Fake-Funktionen.
+Die hellen Farben der Vorgabe füllen und leuchten, für Text gelten dunklere Varianten (WCAG AA, getestet).
+Die Schleusen-Grafik entfällt, die Übersicht zeigt die Geräte gleich unter dem Status.
+
+Die App zeigt das Web-Panel in einem `WKWebView`, das nur `10.66.0.1` laden darf, statt die Verwaltung neu zu
+bauen. Zwei rein lesende Zugriffe sind neu: `/api/health` durch den Tunnel und die Zeile `RemoteAddress` aus
+`scutil --nc show`. Tunnel, Schlüssel, Routing und Entitlements sind unverändert.
