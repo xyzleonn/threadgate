@@ -77,6 +77,34 @@ public struct PanelClient: Sendable {
         _ = try await write("DELETE", "devices/\(id)", nil as [String: String]?, cookie: cookie)
     }
 
+    public func saveNetwork(endpoint: String, dns: [String], mtu: Int, cookie: String)
+        async throws(PanelError) -> PanelSettings {
+        struct Network: Encodable { let endpoint: String, dns: [String], mtu: Int }
+        let data = try await write("PATCH", "settings", Network(endpoint: endpoint, dns: dns, mtu: mtu), cookie: cookie)
+        guard let saved = try? panelDecoder().decode(PanelSettings.self, from: data) else {
+            throw .server("Unerwartete Antwort vom Server.")
+        }
+        return saved
+    }
+
+    public func changePassword(current: String, new: String, cookie: String) async throws(PanelError) {
+        _ = try await write("PUT", "auth/password", ["current": current, "new": new], cookie: cookie)
+    }
+
+    /// Ends this session, or every session including this one.
+    public func logout(everywhere: Bool, cookie: String) async throws(PanelError) {
+        _ = try await write("POST", everywhere ? "auth/logout-all" : "auth/logout", nil as [String: String]?, cookie: cookie)
+    }
+
+    /// Devices and settings of the server, without the devices' private keys.
+    public func backup(cookie: String) async throws(PanelError) -> (data: Data, filename: String) {
+        var request = URLRequest(url: url("backup"))
+        request.timeoutInterval = 30
+        request.setValue("\(Self.cookieName)=\(cookie)", forHTTPHeaderField: "Cookie")
+        let (data, response) = try await send(request)
+        return (data, backupName(response.value(forHTTPHeaderField: "Content-Disposition")))
+    }
+
     private func setup(_ data: Data) throws(PanelError) -> DeviceSetup {
         struct Issued: Decodable { let setup: DeviceSetup }
         guard let issued = try? JSONDecoder().decode(Issued.self, from: data) else {
@@ -113,6 +141,13 @@ public struct PanelClient: Sendable {
         if (200..<300).contains(http.statusCode) { return (data, http) }
         throw panelError(status: http.statusCode, body: data)
     }
+}
+
+/// The name the server suggests, without any folders in it.
+func backupName(_ disposition: String?) -> String {
+    let parts = disposition?.components(separatedBy: "filename=\"") ?? []
+    let name = parts.count > 1 ? (String(parts[1].prefix { $0 != "\"" }) as NSString).lastPathComponent : ""
+    return name.isEmpty || name.hasPrefix(".") ? "schleuse-backup.db" : name
 }
 
 func panelError(status: Int, body: Data) -> PanelError {

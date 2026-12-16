@@ -325,7 +325,6 @@ final class Model {
             replyAge: replyInstant.map { $0.duration(to: .now).secondsValue },
             upFor: since.map { Date().timeIntervalSince($0) } ?? 0,
             connectFailed: connectFailed, verificationFailed: verificationFailed)
-        if !panelAvailable { PanelWeb.stop() }
         if !asleep { history.record(.status(state, verified: panelAvailable)) }
         updateAlerts()
         if connectionSound, !wasVerified, panelAvailable, !asleep, !quitting,
@@ -336,7 +335,6 @@ final class Model {
     }
 
     private func invalidateConnection() {
-        PanelWeb.stop()
         generation += 1
         probeTask?.cancel()
         probeTask = nil

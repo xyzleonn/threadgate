@@ -8,11 +8,12 @@ Die App hat ein Fenster und ein Menü in der Menüleiste:
 
 - **Verbindung:** großer Knopf, Status, Server, Up-/Download, VPN-IP.
 - **Übersicht:** eine eigene Mac-Seite mit Live-Werten, Geräten und Verlauf. Sie nutzt dieselbe Anmeldung
-  wie die Web-Seiten.
+  wie die anderen Server-Seiten.
 - **Geräte:** eine eigene Mac-Seite. Hinzufügen (**⌘N**) mit QR-Code, umbenennen, pausieren, neu
   einrichten, löschen. QR-Code und Datei gibt es nur einmal.
-- **Server:** das Web-Panel, nur bei verbundenem Tunnel. Einmal mit dem Admin-Passwort anmelden.
-  Die Anmeldung gilt für alle drei Seiten. Backups speicherst du über den üblichen Sichern-Dialog.
+- **Server:** eine eigene Mac-Seite für Server-Adresse, DNS, MTU, Passwort, Sitzungen und Backup.
+- Übersicht, Geräte und Server gehen nur bei verbundenem Tunnel. Einmal mit dem Admin-Passwort
+  anmelden, die Anmeldung gilt für alle drei Seiten.
 - **Einstellungen:** Erscheinungsbild, Autostart.
 - Tabs mit **⌘1** bis **⌘5**, Verbinden und Trennen überall mit **⌃⌥V**.
 
@@ -28,7 +29,7 @@ die Bestätigung. Das Schloss in der Menüleiste folgt derselben Prüfung.
 
 Damit weißt du, dass das Panel geantwortet hat und WireGuard auf dem Server verfügbar war. Den letzten
 Handshake, die Internetverbindung und die tatsächlichen DNS-Wege prüft die Anzeige nicht direkt.
-Das Panel wird bei Verlust der Bestätigung geschlossen. Sichere eine neue Konfiguration gleich.
+Ohne Bestätigung verschwinden die Server-Seiten. Ein offener QR-Code bleibt stehen, sichere ihn trotzdem gleich.
 
 ## Kill Switch
 

@@ -22,13 +22,6 @@ enum Tab: Int, CaseIterable, Identifiable {
         case .settings: "gearshape"
         }
     }
-    /// The page of the web panel this tab shows, if it is one.
-    var route: String? {
-        switch self {
-        case .server: "#/einstellungen"
-        default: nil
-        }
-    }
 }
 
 struct MainWindow: View {
@@ -50,8 +43,8 @@ struct MainWindow: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let route = tab.route {
-            PanelPage(model: model, route: route).frame(maxWidth: .infinity, maxHeight: .infinity)
+        if tab == .server {
+            ServerView(model: model, panel: panel)
         } else if tab == .settings {
             SettingsView(model: model)
         } else if tab == .overview {

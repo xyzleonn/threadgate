@@ -107,15 +107,6 @@ struct Health: Decodable {
 
 public enum PanelOrigin {
     public static let base = URL(string: "http://10.66.0.1:8787/")!
-
-    public static func allows(_ url: URL?, download: Bool = false) -> Bool {
-        guard let url else { return false }
-        if download && url.scheme == "blob" {
-            return url.absoluteString.hasPrefix("blob:" + base.absoluteString)
-        }
-        return url.scheme == base.scheme && url.host() == base.host() && url.port == base.port
-            && url.user == nil && url.password == nil
-    }
 }
 
 extension TunnelSample {

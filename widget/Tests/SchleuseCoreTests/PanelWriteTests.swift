@@ -71,6 +71,21 @@ private let issued = #"{"device":{},"setup":{"config":"c","filename":"f.conf","q
         #expect(Stub.requests.last?.body == #"{"mode":"vpn_only"}"#)
     }
 
+    @Test func serverPageWritesSettingsPasswordAndSessions() async throws {
+        var client = stubbed(status: 200, answer: #"{"endpoint":"a:1","dns":["1.1.1.1"],"mtu":0,"theme":"system","version":"v","network":{"ipv4":"10.66.0.0/24","ipv6":"fd::/64"}}"#)
+        let saved = try await client.saveNetwork(endpoint: "a:1", dns: ["1.1.1.1"], mtu: 0, cookie: "c")
+        #expect(saved.network.ipv4 == "10.66.0.0/24" && saved.dns == ["1.1.1.1"])
+        #expect(Stub.requests.last?.method == "PATCH" && Stub.requests.last?.path == "/api/settings")
+
+        client = stubbed(status: 204)
+        try await client.changePassword(current: "old", new: "new", cookie: "c")
+        #expect(Stub.requests.last?.method == "PUT" && Stub.requests.last?.path == "/api/auth/password")
+        try await client.logout(everywhere: false, cookie: "c")
+        #expect(Stub.requests.last?.path == "/api/auth/logout" && Stub.requests.last?.csrf == "t0k")
+        try await client.logout(everywhere: true, cookie: "c")
+        #expect(Stub.requests.last?.path == "/api/auth/logout-all")
+    }
+
     @Test func passesOnTheServersMessage() async {
         let client = stubbed(status: 409, answer: #"{"error":{"code":"device_name_taken","message":"Vergeben."}}"#)
         await #expect(throws: PanelError.server("Vergeben.")) {

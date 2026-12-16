@@ -7,7 +7,7 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Einstellungen").font(.title2.weight(.semibold)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-                row("circle.lefthalf.filled", "Erscheinungsbild", "Gilt für Fenster, Menü und Panel.") {
+                row("circle.lefthalf.filled", "Erscheinungsbild", "Gilt für Fenster und Menü.") {
                     Picker("Erscheinungsbild", selection: $model.appearance) {
                         ForEach(Appearance.allCases) { Text($0.label).tag($0) }
                     }

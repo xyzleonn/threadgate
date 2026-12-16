@@ -2,9 +2,8 @@ import Observation
 import SchleuseCore
 import WebKit
 
-/// What the native pages show and change. It loads while one of them is visible.
-/// The session cookie lives in WebKit's store, so one login covers these pages
-/// and the web pages.
+/// What the server pages show and change. It loads while one of them is visible.
+/// The session cookie lives in WebKit's store, which keeps it between launches.
 @MainActor
 @Observable
 final class PanelModel {
@@ -97,8 +96,6 @@ final class PanelModel {
         defer { loggingIn = false }
         do {
             await store.setCookie(try await client.login(password: password))
-            // The web pages load again and find the new session.
-            PanelWeb.stop()
             access = .checking
             await refresh()
         } catch PanelError.server(let message) {
@@ -110,9 +107,9 @@ final class PanelModel {
         }
     }
 
-    /// One change on the server, then the fresh list.
+    /// One request with the session, then the fresh values.
     @discardableResult
-    func change<Value: Sendable>(
+    func perform<Value: Sendable>(
         _ action: @Sendable (PanelClient, String) async throws(PanelError) -> Value
     ) async throws(PanelError) -> Value {
         guard throughTunnel else { throw .offline }
@@ -129,6 +126,9 @@ final class PanelModel {
             throw error
         }
     }
+
+    /// The server address was changed; read it again.
+    func forgetEndpoint() { endpoint = "" }
 
     private func signedOut() {
         status = nil

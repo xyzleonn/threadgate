@@ -72,7 +72,20 @@ public struct Traffic: Decodable, Sendable, Equatable {
 }
 
 public struct PanelSettings: Decodable, Sendable {
+    public struct Network: Decodable, Sendable {
+        public let ipv4: String
+        public let ipv6: String
+    }
     public let endpoint: String
+    public let dns: [String]
+    public let mtu: Int
+    public let version: String
+    public let network: Network
+}
+
+/// "1.1.1.1, 9.9.9.9" becomes a list; the server checks the addresses.
+public func splitList(_ text: String) -> [String] {
+    text.split { $0 == "," || $0 == ";" || $0.isWhitespace }.map(String.init)
 }
 
 extension PanelError {

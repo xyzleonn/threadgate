@@ -120,7 +120,7 @@ struct AddDeviceSheet: View {
         Task {
             defer { busy = false }
             do throws(PanelError) {
-                setup = try await panel.change { client, cookie throws(PanelError) in
+                setup = try await panel.perform { client, cookie throws(PanelError) in
                     try await client.createDevice(name: name, kind: kind, mode: mode, cookie: cookie)
                 }
                 step = 3
@@ -236,7 +236,7 @@ struct DeviceSheet: View {
     private func save() {
         let name = name.trimmingCharacters(in: .whitespaces), kind = kind
         run { id throws(PanelError) in
-            try await panel.change { client, cookie throws(PanelError) in
+            try await panel.perform { client, cookie throws(PanelError) in
                 try await client.updateDevice(id, name: name, kind: kind, cookie: cookie)
             }
             dismiss()
@@ -246,7 +246,7 @@ struct DeviceSheet: View {
     private func togglePause() {
         let pause = !paused
         run { id throws(PanelError) in
-            try await panel.change { client, cookie throws(PanelError) in
+            try await panel.perform { client, cookie throws(PanelError) in
                 try await client.setPaused(id, pause, cookie: cookie)
             }
             dismiss()
@@ -255,7 +255,7 @@ struct DeviceSheet: View {
 
     private func remove() {
         run { id throws(PanelError) in
-            try await panel.change { client, cookie throws(PanelError) in
+            try await panel.perform { client, cookie throws(PanelError) in
                 try await client.deleteDevice(id, cookie: cookie)
             }
             dismiss()
@@ -265,7 +265,7 @@ struct DeviceSheet: View {
     private func reissue() {
         let mode = mode
         run { id throws(PanelError) in
-            setup = try await panel.change { client, cookie throws(PanelError) in
+            setup = try await panel.perform { client, cookie throws(PanelError) in
                 try await client.reissueDevice(id, mode: mode, cookie: cookie)
             }
         }

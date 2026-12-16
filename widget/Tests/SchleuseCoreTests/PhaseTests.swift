@@ -56,17 +56,6 @@ private func phase(
     #expect(phase(.connected, latency: 1, age: 12) == .secured(latency: 1))
 }
 
-@Test func onlyPanelOriginAndLocalDownloads() {
-    #expect(PanelOrigin.allows(PanelOrigin.base))
-    for address in ["http://10.66.0.1:80/", "https://10.66.0.1:8787/", "http://10.66.0.10:8787/",
-                    "http://user@10.66.0.1:8787/", "blob:http://10.66.0.11:8787/id"] {
-        #expect(!PanelOrigin.allows(URL(string: address), download: true))
-    }
-    let blob = URL(string: "blob:http://10.66.0.1:8787/id")
-    #expect(!PanelOrigin.allows(blob))
-    #expect(PanelOrigin.allows(blob, download: true))
-}
-
 @Test func invalidRouteOrRejectedHealthFailsImmediately() {
     for age in [nil, 1.0] {
         let phase = ConnectionPhase.from(state: .connected, latency: 1, replyAge: age,

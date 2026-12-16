@@ -243,3 +243,9 @@ Web-Seite. Der Server bleibt unverändert. Vor jeder Änderung holt die App das 
 Die neue Konfiguration lebt nur im Arbeitsspeicher, solange das Blatt offen ist. Das Blatt bleibt auch
 bei einer kurzen Unterbrechung offen. „Text kopieren“ gibt die Konfiguration nicht an andere Geräte
 weiter (Universal Clipboard aus) und bittet Zwischenablage-Verläufe, sie nicht zu speichern.
+
+## D-45 · 2026-12-16 · Server-Seite nativ, kein eingebetteter Browser mehr
+
+Auch „Server“ ist jetzt eine SwiftUI-Seite. Damit entfallen die WebKit-Ansicht, ihre Navigationsregeln
+samt Test und die Download-Behandlung. Nur der Cookie-Speicher von WebKit bleibt für die Sitzung. Das
+Web-Panel bleibt für den Browser unverändert; Änderungen an den Server-Seiten betreffen also zwei Stellen.
