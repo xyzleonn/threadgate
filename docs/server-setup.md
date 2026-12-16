@@ -58,3 +58,13 @@ In einem zweiten Terminal neu einloggen. Nur wenn das klappt:
     dig @10.66.0.1 debian.org
 
 Von außen darf nur SSH (TCP 22) und WireGuard (UDP 51820) erreichbar sein.
+
+## 7. Notfall-Gerät und iPhone (manuelle Peers)
+
+Manuelle Peers nutzen `.2` bis `.9`: Mac (Notfall-Gerät) `10.66.0.2`, iPhone `10.66.0.3`,
+jeweils mit passender IPv6 und eigenem PresharedKey. Sie stehen in `/etc/wireguard/wg0.conf`.
+Nach Änderungen: `wg syncconf wg0 <(wg-quick strip wg0)`.
+
+Client-Einstellungen: `DNS = 10.66.0.1, fdd2:8840:f04b::1`, `AllowedIPs = 0.0.0.0/0, ::/0`,
+`PersistentKeepalive = 25`, Endpunkt `<SERVER_IPV4>:51820`, MTU Standard (1420).
+Private Schlüssel nirgends speichern außer in der WireGuard-App des Geräts.
