@@ -4,29 +4,11 @@ import SwiftUI
 
 struct OverviewView: View {
     let model: Model
-    let overview: OverviewModel
+    let overview: PanelModel
     let manageDevices: () -> Void
 
     var body: some View {
-        if model.panelAvailable {
-            content.task(id: model.generation) { await overview.run() }
-        } else {
-            ContentUnavailableView(
-                model.isUp ? "Verbindung ungeprüft" : "Nicht verbunden", systemImage: "lock.open",
-                description: Text("Die Übersicht öffnet sich, sobald dein Server über den VPN antwortet."))
-        }
-    }
-
-    @ViewBuilder private var content: some View {
-        switch overview.access {
-        case .checking: ProgressView("Lade …").frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .login: LoginForm(overview: overview)
-        case .noAdmin:
-            ContentUnavailableView(
-                "Noch kein Konto", systemImage: "person.badge.key",
-                description: Text("Leg es auf dem Server mit „schleuse admin init“ an."))
-        case .ready: page
-        }
+        PanelGate(model: model, panel: overview) { page }
     }
 
     private var page: some View {
@@ -203,8 +185,42 @@ struct OverviewView: View {
     }
 }
 
-private struct DeviceRow: View {
+/// Shows a native page only when the server answers through the tunnel and
+/// there is a session.
+struct PanelGate<Content: View>: View {
+    let model: Model
+    let panel: PanelModel
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if model.panelAvailable {
+            session.task(id: model.generation) { await panel.run() }
+        } else {
+            ContentUnavailableView(
+                model.isUp ? "Verbindung ungeprüft" : "Nicht verbunden", systemImage: "lock.open",
+                description: Text("Die Seite öffnet sich, sobald dein Server über den VPN antwortet."))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder private var session: some View {
+        switch panel.access {
+        case .checking: ProgressView("Lade …").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .login: LoginForm(overview: panel)
+        case .noAdmin:
+            ContentUnavailableView(
+                "Noch kein Konto", systemImage: "person.badge.key",
+                description: Text("Leg es auf dem Server mit „schleuse admin init“ an."))
+        case .ready: content
+        }
+    }
+}
+
+struct DeviceRow: View {
     let device: PanelDevice
+    var edit: (() -> Void)?
+    /// Keeps the columns in line when another row has a button.
+    var reservesButton = false
 
     private var icon: String {
         switch device.kind {
@@ -255,16 +271,26 @@ private struct DeviceRow: View {
             .font(.callout)
             .monospacedDigit()
             .frame(width: 110, alignment: .trailing)
+            if let edit {
+                Button("Aktionen für \(device.name)", systemImage: "ellipsis", action: edit)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .help("Bearbeiten, pausieren, neu einrichten, löschen")
+                    .frame(width: 36)
+            } else if reservesButton {
+                Color.clear.frame(width: 36, height: 1)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: edit == nil ? .combine : .contain)
     }
 }
 
 /// Download above the axis, upload below, on one scale.
 private struct TrafficCard: View {
-    @Bindable var overview: OverviewModel
+    @Bindable var overview: PanelModel
     @State private var selected: Date?
 
     private var unit: Calendar.Component { overview.range == .day ? .hour : .day }
@@ -380,7 +406,7 @@ private struct TrafficCard: View {
 }
 
 private struct LoginForm: View {
-    let overview: OverviewModel
+    let overview: PanelModel
     @State private var password = ""
     @FocusState private var focused: Bool
 

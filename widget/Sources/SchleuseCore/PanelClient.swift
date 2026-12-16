@@ -19,13 +19,14 @@ public struct PanelClient: Sendable {
 
     public init() { self.init(base: PanelOrigin.base) }
 
-    /// Another address is only for tests against a local server.
-    init(base: URL) {
+    /// Another address and `protocols` are only for tests.
+    init(base: URL, protocols: [AnyClass] = []) {
         self.base = base
         let config = URLSessionConfiguration.ephemeral
         config.httpShouldSetCookies = false
         config.timeoutIntervalForRequest = 4
         config.urlCache = nil
+        if !protocols.isEmpty { config.protocolClasses = protocols }
         session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
     }
 
@@ -53,13 +54,63 @@ public struct PanelClient: Sendable {
         return cookie
     }
 
+    /// The private key is in the answer and nowhere else, not even on the server.
+    public func createDevice(name: String, kind: String, mode: String, cookie: String)
+        async throws(PanelError) -> DeviceSetup {
+        try setup(await write("POST", "devices", ["name": name, "kind": kind, "mode": mode], cookie: cookie))
+    }
+
+    /// New keys, same address. The old configuration stops working at once.
+    public func reissueDevice(_ id: Int, mode: String, cookie: String) async throws(PanelError) -> DeviceSetup {
+        try setup(await write("POST", "devices/\(id)/reissue", ["mode": mode], cookie: cookie))
+    }
+
+    public func updateDevice(_ id: Int, name: String, kind: String, cookie: String) async throws(PanelError) {
+        _ = try await write("PATCH", "devices/\(id)", ["name": name, "kind": kind], cookie: cookie)
+    }
+
+    public func setPaused(_ id: Int, _ paused: Bool, cookie: String) async throws(PanelError) {
+        _ = try await write("PATCH", "devices/\(id)", ["paused": paused], cookie: cookie)
+    }
+
+    public func deleteDevice(_ id: Int, cookie: String) async throws(PanelError) {
+        _ = try await write("DELETE", "devices/\(id)", nil as [String: String]?, cookie: cookie)
+    }
+
+    private func setup(_ data: Data) throws(PanelError) -> DeviceSetup {
+        struct Issued: Decodable { let setup: DeviceSetup }
+        guard let issued = try? JSONDecoder().decode(Issued.self, from: data) else {
+            throw .server("Unerwartete Antwort vom Server.")
+        }
+        return issued.setup
+    }
+
+    private struct Session: Decodable { let csrfToken: String }
+
+    /// Every change needs the session's CSRF token, so it is asked for first.
+    private func write(_ method: String, _ path: String, _ body: (some Encodable)?, cookie: String)
+        async throws(PanelError) -> Data {
+        let session: Session = try await get("auth/session", cookie: cookie)
+        var request = URLRequest(url: url(path))
+        request.httpMethod = method
+        // Longer than for reading: a change cut off halfway would lose the only copy of a key.
+        request.timeoutInterval = 15
+        request.setValue("\(Self.cookieName)=\(cookie)", forHTTPHeaderField: "Cookie")
+        request.setValue(session.csrfToken, forHTTPHeaderField: "X-CSRF-Token")
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONEncoder().encode(body)
+        }
+        return try await send(request).0
+    }
+
     private func url(_ path: String) -> URL { URL(string: base.absoluteString + "api/" + path)! }
 
     private func send(_ request: URLRequest) async throws(PanelError) -> (Data, HTTPURLResponse) {
         guard let (data, response) = try? await session.data(for: request),
             let http = response as? HTTPURLResponse
         else { throw .offline }
-        if http.statusCode == 200 { return (data, http) }
+        if (200..<300).contains(http.statusCode) { return (data, http) }
         throw panelError(status: http.statusCode, body: data)
     }
 }

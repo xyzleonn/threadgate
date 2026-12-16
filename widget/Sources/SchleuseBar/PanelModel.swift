@@ -2,11 +2,12 @@ import Observation
 import SchleuseCore
 import WebKit
 
-/// Loads the overview while its page is visible. The session cookie lives in
-/// WebKit's store, so one login covers this page and the web pages.
+/// What the native pages show and change. It loads while one of them is visible.
+/// The session cookie lives in WebKit's store, so one login covers these pages
+/// and the web pages.
 @MainActor
 @Observable
-final class OverviewModel {
+final class PanelModel {
     enum Access { case checking, login, noAdmin, ready }
 
     private(set) var access = Access.checking
@@ -106,6 +107,26 @@ final class OverviewModel {
             access = .noAdmin
         } catch {
             loginError = "Keine Verbindung zum Server."
+        }
+    }
+
+    /// One change on the server, then the fresh list.
+    @discardableResult
+    func change<Value: Sendable>(
+        _ action: @Sendable (PanelClient, String) async throws(PanelError) -> Value
+    ) async throws(PanelError) -> Value {
+        guard throughTunnel else { throw .offline }
+        guard let cookie = await cookie() else {
+            signedOut()
+            throw .signedOut
+        }
+        do {
+            let value = try await action(client, cookie)
+            await refresh()
+            return value
+        } catch {
+            if error == .signedOut { signedOut() }
+            throw error
         }
     }
 

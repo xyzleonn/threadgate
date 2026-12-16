@@ -15,6 +15,7 @@ public struct ServerStatus: Decodable, Sendable, Equatable {
         public let active: Int
         public let total: Int
     }
+    public let endpointConfigured: Bool
     public let wireguard: WireGuard
     public let checks: Checks
     public let devices: Counts
@@ -24,6 +25,9 @@ public struct ServerStatus: Decodable, Sendable, Equatable {
 }
 
 public struct PanelDevice: Decodable, Sendable, Equatable, Identifiable {
+    /// The server's id; nil for the emergency device from wg0.conf.
+    public let number: Int?
+    public let mode: String?
     public let managed: Bool
     public let name: String
     public let kind: String
@@ -35,6 +39,21 @@ public struct PanelDevice: Decodable, Sendable, Equatable, Identifiable {
     public let rxRate: Double
     public let txRate: Double
     public var id: String { ipv4 }
+
+    private enum CodingKeys: String, CodingKey {
+        case number = "id"
+        case mode, managed, name, kind, status, ipv4, lastHandshakeAt, rxBytesTotal, txBytesTotal, rxRate, txRate
+    }
+}
+
+/// What a new device needs, delivered exactly once. Keep it in memory only.
+public struct DeviceSetup: Decodable, Sendable, CustomStringConvertible, CustomReflectable {
+    public let config: String
+    public let filename: String
+    public let qrSvg: String
+    /// The configuration holds a private key: never print it.
+    public var description: String { "DeviceSetup(\(filename))" }
+    public var customMirror: Mirror { Mirror(self, children: []) }
 }
 
 public enum TrafficRange: String, CaseIterable, Sendable, Identifiable {
@@ -54,6 +73,17 @@ public struct Traffic: Decodable, Sendable, Equatable {
 
 public struct PanelSettings: Decodable, Sendable {
     public let endpoint: String
+}
+
+extension PanelError {
+    public var message: String {
+        switch self {
+        case .signedOut: "Deine Sitzung ist abgelaufen. Melde dich neu an."
+        case .noAdmin: "Es gibt noch kein Konto auf dem Server."
+        case .server(let message): message
+        case .offline: "Keine Verbindung zum Server. Ist dein VPN verbunden?"
+        }
+    }
 }
 
 /// The server writes RFC 3339, with or without fractions of a second.

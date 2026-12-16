@@ -235,3 +235,11 @@ Die Übersicht ist eine SwiftUI-Seite mit Swift Charts; Geräte und Server bleib
 Die Sitzung liegt im Cookie-Speicher von WebKit, eine Anmeldung gilt also für beide Arten von Seiten.
 Das Passwort geht nur in die eine Anfrage und wird nicht gespeichert. Anfragen verlassen die App nur,
 wenn der Server über den Tunnel bestätigt ist. Jede Änderung an der Übersicht betrifft jetzt zwei Stellen.
+
+## D-44 · 2026-12-16 · Geräte nativ in der Mac-App
+
+Die Geräte sind eine SwiftUI-Seite mit denselben Funktionen wie die Web-Seite; nur Server bleibt eine
+Web-Seite. Der Server bleibt unverändert. Vor jeder Änderung holt die App das CSRF-Token der Sitzung.
+Die neue Konfiguration lebt nur im Arbeitsspeicher, solange das Blatt offen ist. Das Blatt bleibt auch
+bei einer kurzen Unterbrechung offen. „Text kopieren“ gibt die Konfiguration nicht an andere Geräte
+weiter (Universal Clipboard aus) und bittet Zwischenablage-Verläufe, sie nicht zu speichern.

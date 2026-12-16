@@ -25,7 +25,6 @@ enum Tab: Int, CaseIterable, Identifiable {
     /// The page of the web panel this tab shows, if it is one.
     var route: String? {
         switch self {
-        case .devices: "#/geraete"
         case .server: "#/einstellungen"
         default: nil
         }
@@ -35,7 +34,7 @@ enum Tab: Int, CaseIterable, Identifiable {
 struct MainWindow: View {
     let model: Model
     @State private var tab = Tab.connection
-    @State private var overview = OverviewModel()
+    @State private var panel = PanelModel()
     @Namespace private var selection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -56,7 +55,9 @@ struct MainWindow: View {
         } else if tab == .settings {
             SettingsView(model: model)
         } else if tab == .overview {
-            OverviewView(model: model, overview: overview) { tab = .devices }
+            OverviewView(model: model, overview: panel) { tab = .devices }
+        } else if tab == .devices {
+            DevicesView(model: model, panel: panel) { tab = .server }
         } else {
             ConnectionView(model: model)
         }
