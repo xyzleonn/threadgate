@@ -249,3 +249,9 @@ weiter (Universal Clipboard aus) und bittet Zwischenablage-Verläufe, sie nicht 
 Auch „Server“ ist jetzt eine SwiftUI-Seite. Damit entfallen die WebKit-Ansicht, ihre Navigationsregeln
 samt Test und die Download-Behandlung. Nur der Cookie-Speicher von WebKit bleibt für die Sitzung. Das
 Web-Panel bleibt für den Browser unverändert; Änderungen an den Server-Seiten betreffen also zwei Stellen.
+
+## D-46 · 2026-12-16 · Öffentliches Repo unter MIT-Lizenz
+
+Das Repo heißt `xyzleonn/threadgatevpn`, ist öffentlich und steht unter MIT-Lizenz. Vorher wurde die
+Historie nach Schlüsseln, Passwörtern und der Server-Adresse durchsucht. Neue Commits dürfen nichts
+davon enthalten, auch nicht in Bildern. Ersetzt die Angabe zum privaten Repo weiter oben.
