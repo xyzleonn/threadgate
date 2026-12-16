@@ -3,30 +3,30 @@
 /* Design tokens. Light and dark are chosen separately, not inverted. */
 :root {
   color-scheme: light;
-  --bg: #eeeef4;
-  --aura-1: #c3b5ff;
-  --aura-2: #b4d3ff;
-  --aura-3: #e6c9f5;
+  --bg: #f3f5fc;
+  --aura-1: #cfe6fd;
+  --aura-2: #e8f4fd;
+  --aura-3: #e4e6fb;
   --surface: #ffffff;
-  --sunken: rgb(70 60 120 / 0.08);
-  --text: #16141f;
-  --muted: #524e66;
-  --line: rgb(30 20 70 / 0.09);
-  --line-strong: #77738c;
-  --accent: #5a41dd;
-  --accent-deep: #4a32c8;
+  --sunken: rgb(52 90 160 / 0.07);
+  --text: #111827;
+  --muted: #526077;
+  --line: rgb(17 24 39 / 0.08);
+  --line-strong: #73819a;
+  --accent: #1d5ed8;
+  --accent-deep: #1a50b8;
   --accent-contrast: #ffffff;
-  --accent-soft: rgb(90 65 221 / 0.12);
-  --ok: #176b39;
+  --accent-soft: rgb(52 120 246 / 0.12);
+  --ok: #1b6e35;
   --warn: #7a4e00;
-  --bad: #ad231c;
-  --bad-soft: rgb(200 50 40 / 0.1);
+  --bad: #b4233a;
+  --bad-soft: rgb(224 70 90 / 0.1);
   --warn-soft: rgb(190 130 10 / 0.14);
-  --glass: rgb(255 255 255 / 0.52);
-  --glass-strong: rgb(250 249 255 / 0.86);
-  --rim: rgb(255 255 255 / 0.55);
+  --glass: rgb(255 255 255 / 0.7);
+  --glass-strong: rgb(255 255 255 / 0.9);
+  --rim: rgb(255 255 255 / 0.8);
   --shine: rgb(255 255 255 / 0.95);
-  --shadow: 0 1px 2px rgb(30 20 80 / 0.05), 0 18px 40px -20px rgb(40 30 110 / 0.28);
+  --shadow: 0 1px 2px rgb(30 50 90 / 0.05), 0 16px 36px -22px rgb(30 60 120 / 0.3);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -38,7 +38,7 @@
 
   --radius-s: 10px;
   --radius-m: 14px;
-  --radius-l: 26px;
+  --radius-l: 22px;
   --pill: 999px;
 
   --text-s: 0.8125rem;
@@ -71,59 +71,59 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #09080f;
-    --aura-1: #2d1f6c;
-    --aura-2: #0f2f52;
-    --aura-3: #331645;
-    --surface: #2b2839;
-    --sunken: rgb(255 255 255 / 0.07);
-    --text: #f4f3f8;
-    --muted: #c0bcd0;
-    --line: rgb(255 255 255 / 0.09);
-    --line-strong: #9a96ae;
-    --accent: #b7a6ff;
-    --accent-deep: #c8bbff;
-    --accent-contrast: #140b36;
-    --accent-soft: rgb(171 151 255 / 0.17);
-    --ok: #6bd196;
+    --bg: #0b0f17;
+    --aura-1: #14233f;
+    --aura-2: #121826;
+    --aura-3: #141f38;
+    --surface: #1b2333;
+    --sunken: rgb(255 255 255 / 0.06);
+    --text: #f1f5f9;
+    --muted: #a3b0c4;
+    --line: rgb(255 255 255 / 0.08);
+    --line-strong: #8290ab;
+    --accent: #6ea3ff;
+    --accent-deep: #8ab5ff;
+    --accent-contrast: #06132e;
+    --accent-soft: rgb(76 141 255 / 0.18);
+    --ok: #4ade80;
     --warn: #e8ba5c;
-    --bad: #ff9a91;
-    --bad-soft: rgb(255 110 100 / 0.16);
+    --bad: #ff8896;
+    --bad-soft: rgb(255 107 125 / 0.16);
     --warn-soft: rgb(230 180 70 / 0.15);
-    --glass: rgb(255 255 255 / 0.055);
-    --glass-strong: rgb(30 27 44 / 0.86);
-    --rim: rgb(255 255 255 / 0.09);
-    --shine: rgb(255 255 255 / 0.17);
-    --shadow: 0 24px 48px -24px rgb(0 0 0 / 0.75);
+    --glass: rgb(255 255 255 / 0.06);
+    --glass-strong: rgb(24 31 46 / 0.9);
+    --rim: rgb(255 255 255 / 0.1);
+    --shine: rgb(255 255 255 / 0.12);
+    --shadow: 0 20px 44px -28px rgb(0 0 0 / 0.7);
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #09080f;
-  --aura-1: #2d1f6c;
-  --aura-2: #0f2f52;
-  --aura-3: #331645;
-  --surface: #2b2839;
-  --sunken: rgb(255 255 255 / 0.07);
-  --text: #f4f3f8;
-  --muted: #c0bcd0;
-  --line: rgb(255 255 255 / 0.09);
-  --line-strong: #9a96ae;
-  --accent: #b7a6ff;
-  --accent-deep: #c8bbff;
-  --accent-contrast: #140b36;
-  --accent-soft: rgb(171 151 255 / 0.17);
-  --ok: #6bd196;
+  --bg: #0b0f17;
+  --aura-1: #14233f;
+  --aura-2: #121826;
+  --aura-3: #141f38;
+  --surface: #1b2333;
+  --sunken: rgb(255 255 255 / 0.06);
+  --text: #f1f5f9;
+  --muted: #a3b0c4;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: #8290ab;
+  --accent: #6ea3ff;
+  --accent-deep: #8ab5ff;
+  --accent-contrast: #06132e;
+  --accent-soft: rgb(76 141 255 / 0.18);
+  --ok: #4ade80;
   --warn: #e8ba5c;
-  --bad: #ff9a91;
-  --bad-soft: rgb(255 110 100 / 0.16);
+  --bad: #ff8896;
+  --bad-soft: rgb(255 107 125 / 0.16);
   --warn-soft: rgb(230 180 70 / 0.15);
-  --glass: rgb(255 255 255 / 0.055);
-  --glass-strong: rgb(30 27 44 / 0.86);
-  --rim: rgb(255 255 255 / 0.09);
-  --shine: rgb(255 255 255 / 0.17);
-  --shadow: 0 24px 48px -24px rgb(0 0 0 / 0.75);
+  --glass: rgb(255 255 255 / 0.06);
+  --glass-strong: rgb(24 31 46 / 0.9);
+  --rim: rgb(255 255 255 / 0.1);
+  --shine: rgb(255 255 255 / 0.12);
+  --shadow: 0 20px 44px -28px rgb(0 0 0 / 0.7);
 }
 
 @layer base {
@@ -176,6 +176,16 @@
     inset 0 1px 0 var(--shine),
     inset 0 0 0 1px var(--rim),
     var(--shadow);
+}
+@media (prefers-contrast: more) {
+  :root {
+    --line: var(--line-strong);
+    --rim: var(--line-strong);
+  }
+}
+/* Inside the Mac app its own tabs replace the panel's navigation. */
+:root[data-embedded] .chrome {
+  display: none;
 }
 @media (prefers-reduced-transparency: reduce) {
   :root {

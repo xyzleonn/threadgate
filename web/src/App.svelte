@@ -62,16 +62,18 @@
     Zum Inhalt springen
   </a>
   <div class="shell">
-    <nav aria-label="Hauptmenü">
+    <header class="chrome top">
       <p class="brand">Schleuse</p>
+      <button type="button" class="search" onclick={() => (app.palette = true)}>
+        <Icon name="search" />Befehle<kbd>⌘K</kbd>
+      </button>
+    </header>
+    <nav class="chrome" aria-label="Hauptmenü">
       {#each nav as item (item.href)}
         <a href={item.href} aria-current={route === item.href ? 'page' : undefined}>
           <Icon name={item.icon} />{item.label}
         </a>
       {/each}
-      <button type="button" class="search" onclick={() => (app.palette = true)}>
-        <Icon name="search" />Befehle<kbd>⌘K</kbd>
-      </button>
     </nav>
     <main id="main" tabindex="-1">
       {#if route === '#/geraete'}
@@ -102,12 +104,17 @@
     padding: var(--space-3);
     background: var(--surface);
   }
-  main {
+  .shell {
     max-width: 54rem;
     margin: 0 auto;
-    padding: var(--space-8) var(--space-4) 128px;
+  }
+  main {
+    padding: var(--space-6) var(--space-4) 128px;
     outline: none;
     view-transition-name: page;
+  }
+  .top {
+    display: none;
   }
   /* Phones: a floating glass tab bar. */
   nav {
@@ -119,17 +126,12 @@
     display: flex;
     gap: var(--space-1);
     padding: 6px;
-    border-radius: var(--pill);
+    border-radius: var(--radius-l);
     background: var(--glass-strong);
     backdrop-filter: var(--blur);
     box-shadow:
-      inset 0 1px 0 var(--shine),
       inset 0 0 0 1px var(--rim),
       var(--shadow);
-  }
-  .brand,
-  .search {
-    display: none;
   }
   nav a {
     display: flex;
@@ -137,8 +139,9 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 2px;
     min-height: 52px;
-    border-radius: var(--pill);
+    border-radius: var(--radius-m);
     color: var(--muted);
     font-size: 0.75rem;
     font-weight: 550;
@@ -148,10 +151,11 @@
       scale var(--pop);
   }
   nav a:active {
-    scale: 0.94;
+    scale: 0.96;
   }
   nav a[aria-current] {
-    background: var(--accent-soft);
+    background: var(--surface);
+    box-shadow: var(--shadow);
     color: var(--accent);
     font-weight: 600;
   }
@@ -163,61 +167,45 @@
     translate: -50% 0;
     white-space: nowrap;
   }
+  /* Larger screens: the tabs sit on top. */
   @media (min-width: 768px) {
-    .shell {
-      display: grid;
-      grid-template-columns: 240px minmax(0, 1fr);
-    }
-    nav {
-      position: sticky;
-      top: var(--space-3);
-      right: auto;
-      bottom: auto;
-      left: auto;
-      height: calc(100dvh - 2 * var(--space-3));
-      margin: var(--space-3) 0 var(--space-3) var(--space-3);
-      flex-direction: column;
-      padding: var(--space-4) var(--space-2);
-      border-radius: var(--radius-l);
-      background: var(--glass);
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-6) var(--space-8) var(--space-3);
     }
     .brand {
-      display: block;
-      padding: var(--space-2) var(--space-4) var(--space-4);
-      font-size: 1.0625rem;
-      font-weight: 600;
+      font-size: var(--text-l);
+      font-weight: 650;
       letter-spacing: -0.012em;
-    }
-    nav a {
-      flex: none;
-      flex-direction: row;
-      justify-content: flex-start;
-      gap: var(--space-3);
-      min-height: var(--touch);
-      padding: 0 var(--space-4);
-      font-size: var(--text-m);
     }
     .search {
       display: flex;
       align-items: center;
       gap: var(--space-3);
       min-height: var(--touch);
-      margin-top: auto;
       padding: 0 var(--space-4);
       border-radius: var(--pill);
       background: var(--sunken);
-      font-size: var(--text-s);
       color: var(--muted);
+      font-size: var(--text-s);
       cursor: pointer;
     }
     kbd {
-      margin-left: auto;
       font-family: var(--font);
+    }
+    nav {
+      position: static;
+      margin: 0 var(--space-8);
+      background: var(--glass);
+    }
+    nav a {
+      min-height: 62px;
       font-size: var(--text-s);
     }
     main {
-      width: 100%;
-      padding: var(--space-12) var(--space-8);
+      padding: var(--space-6) var(--space-8) var(--space-12);
     }
     .toasts {
       bottom: var(--space-6);
