@@ -3,6 +3,7 @@ import Foundation
 import Observation
 import SchleuseCore
 import ServiceManagement
+import UserNotifications
 
 enum Appearance: String, CaseIterable, Identifiable {
     case system, light, dark
@@ -19,6 +20,19 @@ enum Appearance: String, CaseIterable, Identifiable {
         case .system: nil
         case .light: NSAppearance(named: .aqua)
         case .dark: NSAppearance(named: .darkAqua)
+        }
+    }
+}
+
+enum MenuDisplay: String, CaseIterable, Identifiable {
+    case status, latency, traffic
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .status: "Nur Status"
+        case .latency: "Serverlatenz"
+        case .traffic: "Datenrate"
         }
     }
 }
@@ -43,6 +57,78 @@ final class Model {
             NSApp.appearance = appearance.nsAppearance
         }
     }
+    private(set) var notificationsEnabled = UserDefaults.standard.bool(forKey: "connectionNotifications")
+    private(set) var notificationError: String?
+    private(set) var requestingNotifications = false
+    private var alerts = ConnectionAlerts()
+    private var alertTask: Task<Void, Never>?
+
+    func setNotifications(_ enabled: Bool) {
+        guard !requestingNotifications else { return }
+        notificationError = nil
+        if !enabled {
+            notificationsEnabled = false
+            UserDefaults.standard.set(false, forKey: "connectionNotifications")
+            resetAlerts()
+            return
+        }
+        requestingNotifications = true
+        Task {
+            defer { requestingNotifications = false }
+            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])) == true
+            notificationsEnabled = granted
+            UserDefaults.standard.set(granted, forKey: "connectionNotifications")
+            if granted { updateAlerts() }
+            else { notificationError = "Erlaube Mitteilungen in den Systemeinstellungen." }
+        }
+    }
+
+    private func resetAlerts() {
+        alertTask?.cancel()
+        alertTask = nil
+        alerts.reset()
+    }
+
+    private func updateAlerts() {
+        guard notificationsEnabled, !asleep, !quitting else { return }
+        let verified = panelAvailable
+        if let event = alerts.update(verified: verified) { StatusNotifications.send(event) }
+        if !alerts.isWaiting {
+            alertTask?.cancel()
+            alertTask = nil
+        } else if alertTask == nil {
+            alertTask = Task {
+                do { try await Task.sleep(for: ConnectionAlerts.delay) } catch { return }
+                alertTask = nil
+                guard !asleep, !quitting, let event = alerts.deadlineReached() else { return }
+                StatusNotifications.send(event)
+            }
+        }
+    }
+
+    var menuDisplay = MenuDisplay(rawValue: UserDefaults.standard.string(forKey: "menuDisplay") ?? "") ?? .status {
+        didSet { UserDefaults.standard.set(menuDisplay.rawValue, forKey: "menuDisplay") }
+    }
+
+    var menuMetric: String? {
+        guard case .secured(let milliseconds) = phase else { return nil }
+        switch menuDisplay {
+        case .status: return nil
+        case .latency: return "\(milliseconds) ms"
+        case .traffic: return rates.map { formatRate($0.down + $0.up) }
+        }
+    }
+
+    var trafficThread = UserDefaults.standard.bool(forKey: "trafficThread") {
+        didSet { UserDefaults.standard.set(trafficThread, forKey: "trafficThread") }
+    }
+    private(set) var trafficPulse = 0
+
+    var connectionSound = UserDefaults.standard.bool(forKey: "connectionSound") {
+        didSet { UserDefaults.standard.set(connectionSound, forKey: "connectionSound") }
+    }
+    private var lastSound: ContinuousClock.Instant?
+
     var shortcutAvailable = false
     private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
     private(set) var launchError: String?
@@ -118,11 +204,21 @@ final class Model {
 
     var isUp: Bool { state == .connected }
 
+    private(set) var history = ConnectionHistory()
     private var asleep = false
     private var refreshID = 0
 
     func networkChanged(sleeping: Bool? = nil) {
-        if let sleeping { asleep = sleeping }
+        if let sleeping {
+            asleep = sleeping
+            history.record(sleeping ? .sleep : .wake)
+        } else if !asleep {
+            history.record(.networkChanged)
+        }
+        if asleep {
+            alertTask?.cancel()
+            alertTask = nil
+        }
         invalidateConnection()
         endpoint = nil
         lastKillCheck = .distantPast
@@ -137,11 +233,6 @@ final class Model {
         let request = refreshID
         let snapshot = generation
         let (next, reading) = await Task.detached { vpn.snapshot() }.value
-        if endpoint == nil, next != .missing {
-            let address = await Task.detached { vpn.serverAddress() }.value
-            guard snapshot == generation, request == refreshID else { return }
-            endpoint = address
-        }
         guard snapshot == generation, request == refreshID else { return }
         state = next
         if missedGoal == state { missedGoal = nil }
@@ -155,7 +246,11 @@ final class Model {
             sample = reading
             if let counters = reading?.counters {
                 let now = ContinuousClock.now
-                if let last { rates = .between(last.counters, counters, seconds: last.at.duration(to: now).secondsValue) }
+                if let last {
+                    let measured = Rates.between(last.counters, counters, seconds: last.at.duration(to: now).secondsValue)
+                    rates = measured
+                    if trafficThread, panelAvailable, measured.hasVisibleActivity { trafficPulse += 1 }
+                }
                 last = (counters, now)
             } else {
                 last = nil
@@ -171,6 +266,12 @@ final class Model {
             invalidateConnection()
         }
         update()
+        if endpoint == nil, next != .missing {
+            let revision = generation
+            let address = await Task.detached { vpn.serverAddress() }.value
+            guard revision == generation, request == refreshID else { return }
+            endpoint = address
+        }
         if !busy, killInstalled, Date().timeIntervalSince(lastKillCheck) >= 5 {
             await applyKillSwitch()
         }
@@ -214,12 +315,22 @@ final class Model {
     }
 
     private func update() {
+        let wasVerified: Bool
+        if case .secured = phase { wasVerified = true }
+        else { wasVerified = false }
         phase = .from(
             state: state, latency: latency,
             replyAge: replyInstant.map { $0.duration(to: .now).secondsValue },
             upFor: since.map { Date().timeIntervalSince($0) } ?? 0,
             connectFailed: connectFailed, verificationFailed: verificationFailed)
         if !panelAvailable { PanelWeb.stop() }
+        if !asleep { history.record(.status(state, verified: panelAvailable)) }
+        updateAlerts()
+        if connectionSound, !wasVerified, panelAvailable, !asleep, !quitting,
+           lastSound.map({ $0.duration(to: .now) >= .seconds(8) }) ?? true {
+            lastSound = .now
+            NSSound(named: "Tink")?.play()
+        }
     }
 
     private func invalidateConnection() {
@@ -271,6 +382,7 @@ final class Model {
         revision += 1
         busy = true
         missedGoal = nil
+        resetAlerts()
         invalidateConnection()
         let vpn = SystemVPN(name: name)
         let connect = state == .disconnected

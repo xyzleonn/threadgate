@@ -55,3 +55,14 @@ Notfall, falls das Netz hängt: `sudo /usr/local/libexec/schleuse-killswitch off
 - „Deine IP“ zeigt getrennt nichts an: Dafür müsste die App einen fremden Dienst fragen.
 - Ist in der WireGuard-App „On-Demand“ aktiv, verbindet sie sich nach dem Trennen wieder.
 - Ad-hoc signiert: nur für den eigenen Mac.
+
+## Rückmeldung bei Netzwechsel und Ruhezustand
+
+Nach dem Aufwachen oder einem Netzwechsel prüft Threadgate neu. Das Schloss zeigt eine bestätigte
+Verbindung erst wieder, wenn der Server antwortet. Unter **Einstellungen** kannst du VPN-Meldungen
+und den Verbindungston einschalten. Die Entwarnung folgt auf eine gemeldete Unterbrechung.
+
+Mit **Verbindung prüfen** im Fenster oder Menü siehst du die einzelnen Prüfergebnisse. Unter
+**Verbindungsverlauf** findest du die letzten Ereignisse seit dem Start der App. Der Verlauf wird
+beim Beenden verworfen. In den Einstellungen wählst du auch, ob die Menüleiste die Latenz oder die
+gesamte Datenrate anzeigen soll und ob der Glasfaden im Menü aufleuchtet.

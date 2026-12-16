@@ -43,6 +43,9 @@ struct PanelView: View {
                     rate("Download", "arrow.down", model.rates?.down)
                     rate("Upload", "arrow.up", model.rates?.up)
                 }
+                if model.trafficThread {
+                    TrafficThread(pulse: model.trafficPulse, active: model.panelAvailable)
+                }
                 Button(action: model.toggle) {
                     Text(style.action)
                         .font(.headline)
@@ -56,6 +59,7 @@ struct PanelView: View {
                 .disabled(model.quitting || model.busy || model.state == .connecting || model.state == .disconnecting)
                 .help(model.shortcutAvailable ? "Tastenkürzel: ⌃⌥V" : "Tastenkürzel nicht verfügbar")
             }
+            DiagnosticsView(model: model)
             HStack {
                 Button("Fenster öffnen") {
                     openWindow(id: "main")
@@ -95,5 +99,31 @@ private struct MenuAction: ButtonStyle {
             .frame(minHeight: 32)
             .background(configuration.isPressed ? Theme.accent.opacity(0.20) : Theme.glass, in: Capsule())
             .glassEffect(.regular.interactive(), in: .capsule)
+    }
+}
+
+private struct TrafficThread: View {
+    let pulse: Int
+    let active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Capsule()
+            .fill(Theme.secondary.opacity(0.18))
+            .overlay {
+                if active && !reduceMotion {
+                    Capsule()
+                        .fill(LinearGradient(colors: [.clear, Theme.accentText, .clear],
+                                             startPoint: .leading, endPoint: .trailing))
+                        .keyframeAnimator(initialValue: 0.0, trigger: pulse) { view, opacity in
+                            view.opacity(opacity)
+                        } keyframes: { _ in
+                            LinearKeyframe(1, duration: 0.07)
+                            LinearKeyframe(0, duration: 0.23)
+                        }
+                }
+            }
+            .frame(height: 3)
+            .accessibilityHidden(true)
     }
 }

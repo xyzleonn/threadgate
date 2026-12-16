@@ -44,6 +44,11 @@ struct ConnectionView: View {
                     }
                     .card()
                     killCard
+                    DiagnosticsView(model: model)
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .card()
+                    HistoryView(history: model.history)
                 }
                 .padding(.vertical, compact ? 6 : 12)
                 .frame(maxWidth: 680)

@@ -218,3 +218,12 @@ Liquid Glass bleibt auf Navigation und Bedienelemente konzentriert. Server und M
 ruhige Fläche. Bei geringer Fensterhöhe wird der Verbindungsknopf kleiner. Das eingebettete Panel
 folgt dem Erscheinungsbild des Mac-Fensters. Im Browser bleibt die eigene Einstellung erhalten.
 Bei reduzierter Bewegung entfallen die Rotation und die Seitenübergänge.
+
+## D-42 · 2026-12-16 · Rückmeldung nach Netzwechsel und Ruhezustand
+
+Die Statusprüfung wartet nicht auf die Anzeige der Serveradresse. VPN-Meldungen sind freiwillig.
+Nach acht Sekunden ohne Bestätigung meldet die App die Unterbrechung. Sobald der Server wieder
+antwortet, folgt die Entwarnung. Der Verlauf hält bis zu 30 Einträge im Arbeitsspeicher. Die Diagnose
+liest Tunnel, Pfad, Serverantwort und Firewallstatus getrennt. Menüleistenwerte erscheinen nur bei
+bestätigter Verbindung. Ton und Glasfaden sind freiwillig. Der Glasfaden bleibt bei reduzierter
+Bewegung statisch. Die App verwendet den bestehenden Server-Endpunkt.

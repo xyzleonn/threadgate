@@ -45,3 +45,9 @@ import Testing
 @Test func counterResetDoesNotSpike() {
     #expect(Rates.between(Counters(down: 50000, up: 10000), Counters(down: 5, up: 0), seconds: 1) == .zero)
 }
+
+@Test func trafficPulseFiltersIdleAndSmallProbes() {
+    #expect(!Rates.zero.hasVisibleActivity)
+    #expect(!Rates(down: 700, up: 300).hasVisibleActivity)
+    #expect(Rates(down: 4000, up: 96).hasVisibleActivity)
+}

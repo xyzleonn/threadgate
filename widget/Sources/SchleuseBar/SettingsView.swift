@@ -19,6 +19,29 @@ struct SettingsView: View {
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
+                row("menubar.rectangle", "Menüleiste", "Zusatzwert bei bestätigtem VPN. Die Datenrate zählt Upload und Download zusammen.") {
+                    Picker("Menüleiste", selection: $model.menuDisplay) {
+                        ForEach(MenuDisplay.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 180)
+                }
+                row("bell", "VPN-Meldungen", model.notificationError ?? "Meldet längere Unterbrechungen und die Rückkehr des VPN.") {
+                    Toggle("VPN-Meldungen", isOn: Binding(get: { model.notificationsEnabled }, set: model.setNotifications))
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .disabled(model.requestingNotifications)
+                }
+                row("waveform.path", "Glasfaden", "Leuchtet im Menü kurz auf, wenn der Tunnel Daten überträgt.") {
+                    Toggle("Glasfaden", isOn: $model.trafficThread)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                row("speaker.wave.1", "Verbindungston", "Spielt einen kurzen Ton, sobald der Server durch den VPN antwortet.") {
+                    Toggle("Verbindungston", isOn: $model.connectionSound)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
                 row("keyboard", "Tastenkürzel", model.shortcutAvailable ? "Verbindet und trennt von überall." : "Nicht verfügbar. Prüfe, ob das Kürzel bereits belegt ist.") {
                     Text("⌃⌥V").font(.title3).foregroundStyle(Theme.text)
                 }

@@ -2,6 +2,7 @@ import AppKit
 import Network
 import SchleuseCore
 import SwiftUI
+import UserNotifications
 
 @main
 struct SchleuseBarApp: App {
@@ -36,15 +37,29 @@ struct SchleuseBarApp: App {
         MenuBarExtra {
             PanelView(model: model)
         } label: {
-            Image(systemName: model.phase.menuSymbol)
-                .accessibilityLabel("Threadgate, \(PhaseStyle(model.phase).title)")
+            HStack(spacing: 4) {
+                Image(systemName: model.phase.menuSymbol)
+                if let metric = model.menuMetric {
+                    Text(metric).monospacedDigit()
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Threadgate, \(PhaseStyle(model.phase).title)")
+            .accessibilityValue(model.menuMetric ?? "")
         }
         .menuBarExtraStyle(.window)
     }
 }
 
 @MainActor
-final class Delegate: NSObject, NSApplicationDelegate {
+final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list]
+    }
+
     private let monitor = NWPathMonitor()
 
     @objc private func sleeping() { Model.shared.networkChanged(sleeping: true) }
@@ -53,6 +68,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
     func applicationDidBecomeActive(_: Notification) { Model.shared.refreshLoginStatus() }
 
     func applicationDidFinishLaunching(_: Notification) {
+        UNUserNotificationCenter.current().delegate = self
         Model.shared.shortcutAvailable = HotKey.register()
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(self, selector: #selector(sleeping), name: NSWorkspace.willSleepNotification, object: nil)

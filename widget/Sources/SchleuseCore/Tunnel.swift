@@ -62,3 +62,7 @@ public func formatDuration(_ seconds: TimeInterval) -> String {
     let (h, m, s) = (total / 3600, total / 60 % 60, total % 60)
     return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
 }
+
+extension Rates {
+    public var hasVisibleActivity: Bool { down + up >= 4096 }
+}
