@@ -162,3 +162,8 @@ Datenbank und Backups 0600, Firewall Standard `drop`, keine Schlüssel in den Lo
 `govulncheck` 1.11.0 und `npm audit`: keine bekannten Lücken. `X11Forwarding no` ist seit dem
 selben Tag auch auf dem Server aktiv. Langsamerer Upload: keine Änderung am Server, MTU und CPU sind nicht die
 Ursache.
+
+## D-35 · 2026-12-16 · Sicherung und IPv6
+
+Privates Repo `xyzleonn/schleuse` als Sicherung des Codes (ohne Schlüssel und Datenbanken; die Schlüssel in
+`config_test.go` sind erfunden). IPv6 von außen geprüft: TCP 22 offen, 53, 80, 443 und 8787 zu.
