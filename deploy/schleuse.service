@@ -1,0 +1,52 @@
+[Unit]
+Description=Schleuse VPN panel
+After=wg-quick@wg0.service network-online.target
+Wants=network-online.target
+Requires=wg-quick@wg0.service
+
+[Service]
+User=schleuse
+Group=schleuse
+EnvironmentFile=/etc/schleuse/schleuse.env
+ExecStart=/usr/local/bin/schleuse serve -endpoint ${SCHLEUSE_ENDPOINT}
+Restart=on-failure
+RestartSec=2
+
+# Database, only readable by the service.
+StateDirectory=schleuse
+StateDirectoryMode=0700
+UMask=0077
+
+# The one privilege needed: managing the peers of wg0.
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+# Second line behind the firewall: talk to the server itself and the VPN only.
+IPAddressDeny=any
+IPAddressAllow=localhost 10.66.0.0/24 fdd2:8840:f04b::/64
+
+[Install]
+WantedBy=multi-user.target

@@ -497,6 +497,25 @@ func TestListIncludesManualPeersAndStatus(t *testing.T) {
 	}
 }
 
+func TestManualPeersAreNamedByAddress(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	phone := emergencyPeer(t)
+	phone.AllowedIPs = []netip.Prefix{netip.MustParsePrefix("10.66.0.3/32")}
+	// Added first, so the kernel order differs from the address order.
+	_ = e.mock.UpsertPeer(ctx, phone)
+	_ = e.mock.UpsertPeer(ctx, emergencyPeer(t))
+
+	list, err := e.svc.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 || list[0].Name != "Notfall-Gerät" || list[0].IPv4.String() != "10.66.0.2" ||
+		list[1].Name != "Manuelles Gerät 2" {
+		t.Errorf("manual peers %+v", list)
+	}
+}
+
 func TestSecretsNeverLogged(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()

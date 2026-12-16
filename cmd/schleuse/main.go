@@ -46,6 +46,7 @@ Verwendung:
   schleuse devices [-json]           Geräte auflisten
   schleuse backup <datei>            Datenbank-Snapshot schreiben (auch im Betrieb)
   schleuse restore <datei>           Snapshot einspielen (Dienst vorher stoppen)
+  schleuse health                    Prüfen, ob der Dienst läuft und wg0 antwortet
   schleuse version                   Version anzeigen
 
 Alle Befehle verstehen -db <pfad> (Standard: ` + defaultDB + `, oder $SCHLEUSE_DB).
@@ -77,6 +78,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return backupCmd(args[1:], stdout, stderr)
 	case "restore":
 		return restoreCmd(args[1:], stdout, stderr)
+	case "health":
+		return healthCmd(args[1:], stdout, stderr)
 	case "version", "--version", "-v":
 		_, err := fmt.Fprintln(stdout, version)
 		return err

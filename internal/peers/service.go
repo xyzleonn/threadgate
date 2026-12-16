@@ -155,15 +155,23 @@ func (s *Service) List(ctx context.Context) ([]DeviceView, error) {
 		}
 		out = append(out, v)
 	}
-	manual := 0
+	var manual []DeviceView
 	for _, p := range dev.Peers {
 		if managedKeys[p.PublicKey] || s.isOrphan(p) {
 			continue
 		}
-		manual++
-		out = append(out, s.manualView(p, manual))
+		manual = append(manual, s.manualView(p))
 	}
-	return out, nil
+	// Numbered by address, so the names do not change with the order in
+	// which the kernel lists the peers.
+	slices.SortFunc(manual, func(a, b DeviceView) int { return a.IPv4.Compare(b.IPv4) })
+	for i := range manual {
+		manual[i].Name = "Notfall-Gerät"
+		if i > 0 {
+			manual[i].Name = fmt.Sprintf("Manuelles Gerät %d", i+1)
+		}
+	}
+	return append(out, manual...), nil
 }
 
 // Get returns one managed device.
@@ -199,11 +207,8 @@ func (s *Service) view(r store.Device, total store.Counters) (DeviceView, wg.Key
 	return v, key
 }
 
-func (s *Service) manualView(p wg.Peer, n int) DeviceView {
-	v := DeviceView{Managed: false, Name: "Notfall-Gerät", Kind: "other", PublicKey: p.PublicKey}
-	if n > 1 {
-		v.Name = fmt.Sprintf("Manuelles Gerät %d", n)
-	}
+func (s *Service) manualView(p wg.Peer) DeviceView {
+	v := DeviceView{Managed: false, Kind: "other", PublicKey: p.PublicKey}
 	for _, a := range p.AllowedIPs {
 		switch {
 		case a.Addr().Is4() && !v.IPv4.IsValid():

@@ -132,3 +132,8 @@ Bricolage Grotesque und die satten Flächen entfallen. Details in `docs/design-p
 
 `cd web && npm run e2e`, Desktop-Chromium und iPhone-WebKit gegen das gebaute Panel aus dem Go-Binary
 (gleiche CSP wie auf dem Server) mit Wegwerf-Datenbank.
+
+## D-30 · 2026-12-16 · Deployment
+
+Binary vom Mac per `scp`, Installation und Update in einem Skript mit `--dry-run` und Rollback. Keine Pakete,
+kein Docker. Der Dienst läuft als `schleuse` mit nur `CAP_NET_ADMIN`. `schleuse health` ersetzt `curl`.

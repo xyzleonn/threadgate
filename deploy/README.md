@@ -1,3 +1,6 @@
 # deploy/
 
-systemd-Units, nftables, Unbound und Installationsskripte. Entsteht in Phase 1 (von Hand) und Phase 5 (automatisiert).
+- `server/`: Vorlagen für die Server-Einrichtung von Hand (`docs/server-setup.md`).
+- `deploy.sh` (Mac) und `install.sh` (Server): Installation und Update (`docs/deploy.md`).
+- `*.service`, `*.timer`, `backup.sh`, `restore-test.sh`: Dienst, tägliches Backup, Probe-Wiederherstellung.
+- `test-install.sh`: spielt Installation, Update und Rollback lokal durch.

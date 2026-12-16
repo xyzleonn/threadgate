@@ -11,7 +11,10 @@ help: ## Diese Hilfe
 dev: ## Backend (Mock) + Frontend mit Hot Reload starten
 	@./scripts/dev.sh
 
-check: check-go check-web ## Alle Checks: Format, Lint, Typen, Tests, Build
+check: check-go check-web check-deploy ## Alle Checks: Format, Lint, Typen, Tests, Build
+
+check-deploy:
+	./deploy/test-install.sh
 
 check-go:
 	@test -z "$$(gofmt -l cmd internal)" || { gofmt -l cmd internal; echo "gofmt: Dateien oben formatieren (make fmt)"; exit 1; }
