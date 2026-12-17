@@ -20,7 +20,9 @@ Mac. Für eine Person, auf einem kleinen eigenen Server. Im Code und auf dem Ser
 
 <img src="docs/img/geraete.png" width="380" alt="Mac-App: Geräteliste"> <img src="docs/img/server.png" width="380" alt="Mac-App: Server-Einstellungen">
 
-Adressen sind in den Bildern geschwärzt.
+<img src="docs/img/blocker.png" width="380" alt="Mac-App: Tracker-Blocker mit Domain-Prüfung und Ausnahmen">
+
+Adressen sind in den Bildern ausgeblendet.
 
 ## Was es kann
 
