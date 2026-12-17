@@ -7,6 +7,8 @@
 #   blocklist.sh --apply    apply the panel's choices to the cached lists
 #   blocklist.sh --remove   stop blocking
 #
+# The panel can also pause blocking for a while.
+#
 # Exceptions come from the panel and from /etc/schleuse/dns-allow.txt, one
 # domain per line.
 set -euo pipefail
@@ -16,6 +18,7 @@ conf=$ROOT/etc/unbound/unbound.conf.d/schleuse-blocklist.conf
 allow=$ROOT/etc/schleuse/dns-allow.txt
 # Written by the panel, which runs without any rights over Unbound.
 request=$ROOT/var/lib/schleuse/blocklist.request
+paused=0
 data=$ROOT/var/lib/schleuse-blocklist
 status=$data/status
 minimum=${BLOCKLIST_MIN:-5000}
@@ -66,6 +69,7 @@ report() { # state count
     echo "count $2"
     echo "rev $rev"
     echo "refresh $done_refresh"
+    echo "paused $paused"
     echo "updated $(number updated "$data/updated")"
   } >"$tmp/status"
   install -m 644 "$tmp/status" "$status"
@@ -81,6 +85,11 @@ apply() {
   rev=$(number rev "$tmp/request")
   refresh=$(number refresh "$tmp/request")
   done_refresh=$(number refresh "$status")
+  # Never longer than an hour, whatever the request says.
+  local now
+  now=$(date +%s)
+  paused=$(number pause "$tmp/request")
+  { [ "$paused" -gt "$now" ] && [ "$paused" -le $((now + 3600)) ]; } || paused=0
 
   local entry id url file k=0 last="" hosts="" wanted=() cached=()
   for entry in $lists; do
@@ -172,6 +181,8 @@ apply() {
 
   mkdir -p "$(dirname "$conf")"
   [ ! -f "$conf" ] || cp "$conf" "$tmp/previous"
+  # Without the marker the app reports the blocker as off, which it is.
+  [ "$paused" = 0 ] || printf '# Paused.\nserver:\n' >"$tmp/conf"
   restore() {
     if [ -f "$tmp/previous" ]; then cp "$tmp/previous" "$conf"; else rm -f "$conf"; fi
   }
@@ -187,7 +198,14 @@ apply() {
   fi
   done_refresh=$refresh
   report ok "$count"
-  echo "Blocker aktiv: $count Domains."
+  if [ "$paused" = 0 ]; then
+    echo "Blocker aktiv: $count Domains."
+  else
+    # After a restart of the server the apply service runs again and renews this.
+    systemd-run --quiet --collect --on-active="$((paused - now))s" --unit="schleuse-blocklist-resume-$now-$rev" \
+      "$ROOT/usr/local/lib/schleuse/blocklist.sh" --apply
+    echo "Blocker pausiert."
+  fi
 }
 
 # The panel may write again while this runs; systemd would not start it twice.

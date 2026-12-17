@@ -84,6 +84,18 @@ private let issued = #"{"device":{},"setup":{"config":"c","filename":"f.conf","q
         #expect(Stub.requests.last?.method == "POST" && Stub.requests.last?.path == "/api/blocker/refresh")
     }
 
+    @Test func blockerIsPausedAndAskedAboutADomain() async throws {
+        var client = stubbed(status: 200, answer: "{}")
+        try await client.pauseBlocker(minutes: 10, cookie: "c")
+        #expect(Stub.requests.last?.path == "/api/blocker/pause" && Stub.requests.last?.body == #"{"minutes":10}"#)
+
+        client = stubbed(status: 200, answer: #"{"domain":"a.example","blocked":true,"rule":"example","lists":["URLhaus"],"allowed":false}"#)
+        let result = try await client.checkBlocker("https://a.example/?q=1&x=2", cookie: "c")
+        #expect(result.blocked && !result.allowed && result.rule == "example" && result.lists == ["URLhaus"])
+        #expect(Stub.requests.last?.method == "GET" && Stub.requests.last?.path == "/api/blocker/check")
+        #expect(checkPath("a b&c=1") == "blocker/check?domain=a%20b%26c%3D1")
+    }
+
     @Test func serverPageWritesSettingsPasswordAndSessions() async throws {
         var client = stubbed(status: 200, answer: #"{"endpoint":"a:1","dns":["1.1.1.1"],"mtu":0,"theme":"system","version":"v","network":{"ipv4":"10.66.0.0/24","ipv6":"fd::/64"}}"#)
         let saved = try await client.saveNetwork(endpoint: "a:1", dns: ["1.1.1.1"], mtu: 0, cookie: "c")

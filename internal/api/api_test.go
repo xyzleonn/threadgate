@@ -41,6 +41,7 @@ type harness struct {
 
 	blockerRequest string
 	blockerStatus  string
+	blockerConf    string
 }
 
 func newHarness(t *testing.T) *harness {
@@ -67,6 +68,7 @@ func newHarness(t *testing.T) *harness {
 	dir := t.TempDir()
 	h.blockerRequest = filepath.Join(dir, "blocklist.request")
 	h.blockerStatus = filepath.Join(dir, "status")
+	h.blockerConf = filepath.Join(dir, "blocklist.conf")
 	// The server must exist before we know its address (for the host
 	// allowlist), so start it unstarted and set the handler afterwards.
 	h.srv = httptest.NewUnstartedServer(nil)
@@ -82,7 +84,7 @@ func newHarness(t *testing.T) *harness {
 			"assets/app-1.js": {Data: []byte("console.log(1)")},
 		},
 		Logger:      logger,
-		Blocker:     blocker.New(h.blockerRequest, h.blockerStatus),
+		Blocker:     blocker.New(h.blockerRequest, h.blockerStatus, h.blockerConf),
 		Location:    time.UTC,
 		SSEInterval: 50 * time.Millisecond,
 	})

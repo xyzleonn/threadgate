@@ -39,6 +39,23 @@ export type Settings = {
   network: { ipv4: string; ipv6: string };
 };
 
+export type Blocker = {
+  installed: boolean;
+  count: number;
+  updatedAt: string | null;
+  pending: boolean;
+  failed: boolean;
+  pausedUntil: string | null;
+  allow: string[];
+  lists: { id: string; name: string; enabled: boolean }[];
+};
+export type BlockerCheck = {
+  domain: string;
+  blocked: boolean;
+  rule?: string;
+  lists: string[];
+  allowed: boolean;
+};
 export type TunnelState = 'running' | 'down' | 'unknown';
 export type Range = '24h' | '7d' | '30d';
 /** rx is the devices' upload, tx their download (server point of view). */

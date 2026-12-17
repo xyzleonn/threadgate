@@ -16,6 +16,9 @@ private struct BlockerPage: View {
     @State private var domain = ""
     @State private var error: String?
     @State private var busy = false
+    @State private var question = ""
+    @State private var answer: BlockerCheck?
+    @State private var checkError: String?
 
     var body: some View {
         ScrollView {
@@ -27,6 +30,7 @@ private struct BlockerPage: View {
                 if let state = panel.blocker {
                     if state.installed {
                         summary(state)
+                        check(state)
                         exceptions(state)
                         lists(state)
                     } else {
@@ -60,6 +64,17 @@ private struct BlockerPage: View {
             if state.pending || busy {
                 ProgressView().controlSize(.small)
             } else {
+                Button(
+                    state.pausedUntil == nil ? "10 Min. pausieren" : "Fortsetzen",
+                    systemImage: state.pausedUntil == nil ? "pause" : "play"
+                ) {
+                    let minutes = state.pausedUntil == nil ? 10 : 0
+                    change { client, cookie throws(PanelError) in
+                        try await client.pauseBlocker(minutes: minutes, cookie: cookie)
+                    }
+                }
+                .buttonStyle(SoftButton())
+                .disabled(!panel.live)
                 Button("Listen aktualisieren", systemImage: "arrow.clockwise") {
                     change { client, cookie throws(PanelError) in try await client.refreshBlocker(cookie: cookie) }
                 }
@@ -75,8 +90,83 @@ private struct BlockerPage: View {
         if !panel.live { return "Keine Verbindung. Der Stand ist nicht aktuell." }
         if state.pending { return "Der Server übernimmt deine Änderung …" }
         if state.failed { return "Die letzte Änderung ist gescheitert. Der Stand davor gilt weiter." }
+        if let until = state.pausedUntil {
+            return "Pausiert bis \(until.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "de_DE")))) Uhr. Zurzeit wird nichts gesperrt."
+        }
         guard let updated = state.updatedAt else { return "Aktualisiert sich täglich." }
         return "Listen vom \(updated.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: "de_DE")))), aktualisiert sich täglich."
+    }
+
+    private func check(_ state: BlockerState) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Domain prüfen").font(.headline).foregroundStyle(Theme.text)
+            Text("Lädt etwas nicht? Hier siehst du, ob der Blocker schuld ist.")
+                .font(.callout).foregroundStyle(Theme.secondary)
+            HStack {
+                TextField("Adresse oder Domain", text: $question)
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                    .onSubmit(ask)
+                    .accessibilityLabel("Domain prüfen")
+                Button("Prüfen", action: ask)
+                    .buttonStyle(SoftButton())
+                    .disabled(!panel.live || question.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            if let checkError {
+                Text(checkError).font(.callout).foregroundStyle(Theme.danger)
+            }
+            if let answer {
+                Divider()
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(answer.domain) ist \(answer.blocked ? "gesperrt" : "nicht gesperrt")")
+                            .font(.callout.weight(.medium))
+                            .foregroundStyle(answer.blocked ? Theme.warning : Theme.success)
+                            .textSelection(.enabled)
+                        Text(explanation(answer, state))
+                            .font(.callout).foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer()
+                    if answer.blocked, let rule = answer.rule {
+                        Button("Erlauben") {
+                            save(state, allow: state.allow + [rule]) { self.answer = nil }
+                        }
+                        .buttonStyle(SoftButton())
+                        .disabled(busy || !panel.live)
+                        .help("\(rule) als Ausnahme eintragen")
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .card()
+    }
+
+    private func explanation(_ answer: BlockerCheck, _ state: BlockerState) -> String {
+        if answer.blocked {
+            let source = answer.lists.isEmpty ? "" : " Aus: \(answer.lists.joined(separator: ", "))."
+            return "Regel: \(answer.rule ?? answer.domain).\(source)"
+        }
+        if state.pausedUntil != nil { return "Der Blocker ist gerade pausiert." }
+        if answer.allowed { return "Durch deine Ausnahme erlaubt." }
+        return "Keine aktive Liste sperrt sie. Liegt es am VPN, dann an etwas anderem als dem Blocker."
+    }
+
+    private func ask() {
+        let domain = question.trimmingCharacters(in: .whitespaces)
+        guard !domain.isEmpty, panel.live else { return }
+        checkError = nil
+        answer = nil
+        Task {
+            do {
+                answer = try await panel.perform { client, cookie throws(PanelError) in
+                    try await client.checkBlocker(domain, cookie: cookie)
+                }
+            } catch let failure as PanelError {
+                checkError = failure.message
+            }
+        }
     }
 
     private func exceptions(_ state: BlockerState) -> some View {
@@ -166,6 +256,8 @@ private struct BlockerPage: View {
     ) {
         busy = true
         error = nil
+        // An earlier answer may no longer be true afterwards.
+        answer = nil
         Task {
             do {
                 try await panel.perform(action)

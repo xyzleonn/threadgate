@@ -5,6 +5,7 @@
   import Palette from './components/Palette.svelte';
   import Toast from './components/Toast.svelte';
   import { app } from './lib/app.svelte';
+  import Blocker from './views/Blocker.svelte';
   import Devices from './views/Devices.svelte';
   import Login from './views/Login.svelte';
   import Overview from './views/Overview.svelte';
@@ -13,6 +14,7 @@
   const nav: { href: string; label: string; icon: IconName }[] = [
     { href: '#/', label: 'Übersicht', icon: 'overview' },
     { href: '#/geraete', label: 'Geräte', icon: 'devices' },
+    { href: '#/blocker', label: 'Blocker', icon: 'shield' },
     { href: '#/einstellungen', label: 'Einstellungen', icon: 'settings' },
   ];
   const current = () => location.hash || '#/';
@@ -79,6 +81,8 @@
     <main id="main" tabindex="-1">
       {#if route === '#/geraete'}
         <Devices />
+      {:else if route === '#/blocker'}
+        <Blocker />
       {:else if route === '#/einstellungen'}
         <Settings />
       {:else}

@@ -46,6 +46,8 @@ type Status = {
 | GET | `/blocker` | – | `Blocker` |
 | PUT | `/blocker` | `{allow: string[], disabled: string[]}` | `Blocker`; ersetzt Ausnahmen und abgeschaltete Listen. `400 invalid_domain`/`invalid_list`, `409 blocker_missing` |
 | POST | `/blocker/refresh` | – | `Blocker`; Listen jetzt neu laden |
+| POST | `/blocker/pause` | `{minutes: 10 \| 0}` | `Blocker`; 0 beendet die Pause |
+| GET | `/blocker/check?domain=` | – | `{domain, blocked, rule?, lists: string[], allowed}`; liest die aktive Sperrliste |
 
 ```ts
 type Blocker = {
@@ -54,6 +56,7 @@ type Blocker = {
   updatedAt: string | null;   // letzter Download der Listen
   pending: boolean;           // Änderung noch nicht übernommen
   failed: boolean;            // letzte Änderung gescheitert, alter Stand gilt
+  pausedUntil: string | null; // solange wird nichts gesperrt
   allow: string[];
   lists: { id: string; name: string; enabled: boolean }[];
 };

@@ -29,6 +29,27 @@ func (s *server) refreshBlocker(w http.ResponseWriter, r *http.Request) {
 	s.blockerResult(w, r, st, err)
 }
 
+func (s *server) pauseBlocker(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Minutes int `json:"minutes"`
+	}
+	if err := decode(w, r, &in, false); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	st, err := s.Blocker.Pause(in.Minutes)
+	s.blockerResult(w, r, st, err)
+}
+
+func (s *server) checkBlocker(w http.ResponseWriter, r *http.Request) {
+	res, err := s.Blocker.Check(r.URL.Query().Get("domain"))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
 func (s *server) blockerResult(w http.ResponseWriter, r *http.Request, st blocker.State, err error) {
 	if err != nil {
 		s.fail(w, r, err)

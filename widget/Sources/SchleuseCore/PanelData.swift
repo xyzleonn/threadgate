@@ -97,8 +97,20 @@ public struct BlockerState: Decodable, Sendable, Equatable {
     /// The server has not taken over the latest change yet.
     public let pending: Bool
     public let failed: Bool
+    /// Set while the server blocks nothing on request.
+    public let pausedUntil: Date?
     public let allow: [String]
     public let lists: [List]
+}
+
+/// What the active blocklist does with one domain.
+public struct BlockerCheck: Decodable, Sendable, Equatable {
+    public let domain: String
+    public let blocked: Bool
+    public let rule: String?
+    public let lists: [String]
+    /// One of your exceptions covers it.
+    public let allowed: Bool
 }
 
 /// "1.1.1.1, 9.9.9.9" becomes a list; the server checks the addresses.

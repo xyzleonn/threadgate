@@ -272,3 +272,5 @@ Unbound sperrt Domains aus uBlock filters (inkl. Badware und Privacy), EasyList,
 - Die Listen liegen zwischengespeichert auf dem Server, damit eine Ausnahme ohne neuen Download wirkt.
 - Die Ausnahmen stehen in der Request-Datei, nicht in der Datenbank, und damit nicht im Backup.
 - Kein Protokoll gesperrter Anfragen: Der Server schreibt weiterhin keine DNS-Anfragen mit.
+- Pause: fest 10 Minuten, das Skript nimmt nie mehr als eine Stunde an. Ein `systemd-run`-Timer beendet sie; nach einem Neustart erneuert ihn der Apply-Dienst.
+- „Domain prüfen“ liest die aktive Unbound-Konfiguration und die zwischengespeicherten Listen, keine Anfrageprotokolle.

@@ -21,6 +21,7 @@ cp "$LISTS_DIR/${url##*/}" "$out"
 STUB
 printf '#!/bin/sh\necho "systemctl $*" >>"$LOG"\n' >"$tmp/bin/systemctl"
 printf '#!/bin/sh\nexit ${CHECKCONF:-0}\n' >"$tmp/bin/unbound-checkconf"
+printf '#!/bin/sh\necho "systemd-run $*" >>"$LOG"\n' >"$tmp/bin/systemd-run"
 chmod +x "$tmp/bin"/*
 
 cat >"$tmp/lists/filters" <<'LIST'
@@ -117,6 +118,27 @@ printf 'rev 9\nallow tracker.example\n' >"$tmp/elsewhere"
 ln -sf "$tmp/elsewhere" "$request"
 "$here/server/blocklist.sh" --apply >/dev/null
 has 'local-zone: "tracker.example." always_nxdomain'
+
+# A pause lifts the block for a while and arranges its own end.
+rm "$request"
+"$here/server/blocklist.sh" >/dev/null
+until=$(($(date +%s) + 600))
+printf 'rev 20\nrefresh 0\npause %s\n' "$until" >"$request"
+: >"$LOG"
+"$here/server/blocklist.sh" --apply >/dev/null
+[ "$(grep -c always_nxdomain "$conf")" = 0 ] || fail "paused but still blocking"
+[ "$(grep -c blocker.threadgate "$conf")" = 0 ] || fail "paused but claims to be active"
+says "paused $until"
+says 'rev 20'
+grep -q 'systemd-run .*--on-active=.*blocklist.sh --apply' "$LOG" || fail "end of the pause not scheduled"
+
+# Over, or implausibly long: block again.
+for stamp in 1 $(($(date +%s) + 999999)); do
+  printf 'rev 21\nrefresh 0\npause %s\n' "$stamp" >"$request"
+  "$here/server/blocklist.sh" --apply >/dev/null
+  has 'local-zone: "tracker.example." always_nxdomain'
+  says 'paused 0'
+done
 
 "$here/server/blocklist.sh" --remove >/dev/null
 [ ! -e "$conf" ] || fail "remove left the list"

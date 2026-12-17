@@ -7,3 +7,7 @@ StartLimitIntervalSec=0
 [Service]
 Type=oneshot
 ExecStart=/usr/local/lib/schleuse/blocklist.sh --apply
+
+# Also at boot: a pause must not outlive the timer that ends it.
+[Install]
+WantedBy=multi-user.target

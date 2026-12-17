@@ -76,7 +76,7 @@ func New(cfg Config) http.Handler {
 		cfg.Checks = syscheck.Static{R: syscheck.Result{Forwarding: syscheck.Unknown, DNS: syscheck.Unknown}}
 	}
 	if cfg.Blocker == nil {
-		cfg.Blocker = blocker.New("", "")
+		cfg.Blocker = blocker.New("", "", "")
 	}
 	s := &server{Config: cfg, allowed: map[string]bool{}}
 	for _, h := range cfg.AllowedHosts {
@@ -111,6 +111,8 @@ func New(cfg Config) http.Handler {
 	authed("GET /api/blocker", s.getBlocker)
 	authed("PUT /api/blocker", s.putBlocker)
 	authed("POST /api/blocker/refresh", s.refreshBlocker)
+	authed("POST /api/blocker/pause", s.pauseBlocker)
+	authed("GET /api/blocker/check", s.checkBlocker)
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Diesen API-Endpunkt gibt es nicht.")
@@ -229,6 +231,8 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, blocker.ErrTooMany):
 		writeError(w, http.StatusBadRequest, "too_many_exceptions",
 			fmt.Sprintf("Mehr als %d Ausnahmen gehen nicht.", blocker.MaxExceptions))
+	case errors.Is(err, blocker.ErrPauseLength):
+		writeError(w, http.StatusBadRequest, "invalid_pause", "Diese Pausenlänge gibt es nicht.")
 	case errors.Is(err, blocker.ErrUnknownList):
 		writeError(w, http.StatusBadRequest, "invalid_list", "Diese Liste gibt es nicht.")
 	case errors.Is(err, stats.ErrBadRange):

@@ -22,7 +22,11 @@ var (
 	ErrInvalidDomain = errors.New("blocker: invalid domain")
 	ErrTooMany       = errors.New("blocker: too many exceptions")
 	ErrUnknownList   = errors.New("blocker: unknown list")
+	ErrPauseLength   = errors.New("blocker: unsupported pause length")
 )
+
+// PauseMinutes is the one length the app and the panel offer.
+const PauseMinutes = 10
 
 // MaxExceptions keeps the request well below what the root job reads.
 const MaxExceptions = 200
@@ -50,19 +54,26 @@ type State struct {
 	UpdatedAt *time.Time `json:"updatedAt"`
 	Pending   bool       `json:"pending"`
 	Failed    bool       `json:"failed"`
-	Allow     []string   `json:"allow"`
-	Lists     []List     `json:"lists"`
+	// Set while nothing is blocked because someone asked for a break.
+	PausedUntil *time.Time `json:"pausedUntil"`
+	Allow       []string   `json:"allow"`
+	Lists       []List     `json:"lists"`
 }
 
 type Store struct {
-	request, status string
-	mu              sync.Mutex
+	request, status, conf string
+	mu                    sync.Mutex
 }
 
-func New(request, status string) *Store { return &Store{request: request, status: status} }
+// New takes the request file, the status file and the Unbound config the root
+// job writes. The downloaded lists sit in "lists" next to the status file.
+func New(request, status, conf string) *Store {
+	return &Store{request: request, status: status, conf: conf}
+}
 
 type request struct {
 	rev, refresh int
+	pause        int // unix time, 0 for none
 	off, allow   []string
 }
 
@@ -161,6 +172,8 @@ func (s *Store) read() (request, error) {
 			r.rev = atoi(value)
 		case "refresh":
 			r.refresh = atoi(value)
+		case "pause":
+			r.pause = atoi(value)
 		case "off":
 			r.off = append(r.off, value)
 		case "allow":
@@ -174,6 +187,9 @@ func (s *Store) read() (request, error) {
 func (s *Store) write(r request) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "rev %d\nrefresh %d\n", r.rev, r.refresh)
+	if r.pause > 0 {
+		fmt.Fprintf(&b, "pause %d\n", r.pause)
+	}
 	for _, id := range r.off {
 		fmt.Fprintf(&b, "off %s\n", id)
 	}
@@ -229,7 +245,24 @@ func (s *Store) state(req request) (State, error) {
 		at := time.Unix(int64(unix), 0).UTC()
 		st.UpdatedAt = &at
 	}
+	if until := atoi(status["paused"]); int64(until) > time.Now().Unix() {
+		at := time.Unix(int64(until), 0).UTC()
+		st.PausedUntil = &at
+	}
 	return st, nil
+}
+
+// Pause stops blocking for PauseMinutes; 0 ends the pause.
+func (s *Store) Pause(minutes int) (State, error) {
+	if minutes != 0 && minutes != PauseMinutes {
+		return State{}, ErrPauseLength
+	}
+	return s.change(func(r *request) {
+		r.pause = 0
+		if minutes > 0 {
+			r.pause = int(time.Now().Unix()) + minutes*60
+		}
+	})
 }
 
 func atoi(s string) int {

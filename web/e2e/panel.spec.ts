@@ -86,7 +86,7 @@ test('command palette and keyboard shortcuts', async ({ page }) => {
 
 test('no view scrolls sideways and buttons are big enough', async ({ page }) => {
   await login(page);
-  for (const hash of ['#/', '#/geraete', '#/einstellungen']) {
+  for (const hash of ['#/', '#/geraete', '#/blocker', '#/einstellungen']) {
     await page.goto(`/${hash}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -213,4 +213,27 @@ test('can be added to the iPhone home screen', async ({ page, request }) => {
     const icon = await request.get(src);
     expect(icon.headers()['content-type'], src).toBe('image/png');
   }
+});
+
+test('check a domain, allow it and pause the blocker', async ({ page }) => {
+  await login(page);
+  await page.getByRole('link', { name: 'Blocker' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Blocker' })).toBeVisible();
+  const main = page.getByRole('main');
+
+  await main.getByLabel('Adresse oder Domain').fill('https://img.ads.example/x.gif');
+  await main.getByRole('button', { name: 'Prüfen' }).click();
+  await expect(main.getByText('img.ads.example ist gesperrt')).toBeVisible();
+  await expect(main.getByText(/Aus: uBlock Werbung und Tracker/)).toBeVisible();
+
+  await main.getByLabel('Domain erlauben').fill('shop.example');
+  await main.getByRole('button', { name: 'Erlauben', exact: true }).last().click();
+  await expect(main.getByText('shop.example', { exact: true })).toBeVisible();
+  await main.getByRole('button', { name: 'shop.example entfernen' }).click();
+  await expect(main.getByText('shop.example', { exact: true })).toBeHidden();
+
+  const paused = page.waitForResponse('**/api/blocker/pause');
+  await main.getByRole('button', { name: '10 Minuten pausieren' }).click();
+  expect((await paused).status()).toBe(200);
+  await expect(main.getByText('Der Server übernimmt deine Änderung …')).toBeVisible();
 });

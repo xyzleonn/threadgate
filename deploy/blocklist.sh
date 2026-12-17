@@ -9,7 +9,7 @@ host=${SCHLEUSE_HOST:-schleuse}
 
 case ${1:-} in
 --remove)
-  ssh "$host" 'systemctl disable --now schleuse-blocklist.timer schleuse-blocklist-apply.path && /usr/local/lib/schleuse/blocklist.sh --remove'
+  ssh "$host" 'systemctl disable --now schleuse-blocklist.timer schleuse-blocklist-apply.path schleuse-blocklist-apply.service && /usr/local/lib/schleuse/blocklist.sh --remove'
   ;;
 "")
   ssh "$host" 'install -d -m 700 /root/schleuse-release && install -d /usr/local/lib/schleuse /etc/schleuse'
@@ -21,7 +21,8 @@ case ${1:-} in
     install -m 644 schleuse-blocklist.service schleuse-blocklist.timer schleuse-blocklist-apply.* /etc/systemd/system/
     systemctl daemon-reload
     /usr/local/lib/schleuse/blocklist.sh
-    systemctl enable --now schleuse-blocklist.timer schleuse-blocklist-apply.path'
+    systemctl enable --now schleuse-blocklist.timer schleuse-blocklist-apply.path
+    systemctl enable schleuse-blocklist-apply.service'
   ;;
 *)
   echo "Unbekannte Option: $1" >&2

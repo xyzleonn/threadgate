@@ -100,6 +100,15 @@ public struct PanelClient: Sendable {
         _ = try await write("POST", "blocker/refresh", nil as [String: String]?, cookie: cookie)
     }
 
+    /// Stops blocking for that long; 0 ends the pause.
+    public func pauseBlocker(minutes: Int, cookie: String) async throws(PanelError) {
+        _ = try await write("POST", "blocker/pause", ["minutes": minutes], cookie: cookie)
+    }
+
+    public func checkBlocker(_ domain: String, cookie: String) async throws(PanelError) -> BlockerCheck {
+        try await get(checkPath(domain), cookie: cookie)
+    }
+
     /// Ends this session, or every session including this one.
     public func logout(everywhere: Bool, cookie: String) async throws(PanelError) {
         _ = try await write("POST", everywhere ? "auth/logout-all" : "auth/logout", nil as [String: String]?, cookie: cookie)
@@ -150,6 +159,12 @@ public struct PanelClient: Sendable {
         if (200..<300).contains(http.statusCode) { return (data, http) }
         throw panelError(status: http.statusCode, body: data)
     }
+}
+
+/// The input is free text, so everything that could end the value is escaped.
+func checkPath(_ domain: String) -> String {
+    let safe = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-_"))
+    return "blocker/check?domain=" + (domain.addingPercentEncoding(withAllowedCharacters: safe) ?? "")
 }
 
 /// The name the server suggests, without any folders in it.

@@ -83,7 +83,7 @@ Mac-App: [docs/widget.md](docs/widget.md).
 **Tracker- und Malware-Blocker:** `./deploy/blocklist.sh` lässt Unbound Werbe-, Tracking- und
 Malware-Domains sperren, mit den Listen von uBlock Origin, täglich neu. Übernommen werden nur Regeln,
 die eine ganze Domain sperren: Werbung auf derselben Domain wie die Seite bleibt. Blockt er zu viel,
-erlaube die Domain in der App unter „Blocker“. Dort schaltest du auch einzelne Listen ab. Nach einem Update braucht es dafür einmal `./deploy/deploy.sh` und `./deploy/blocklist.sh`.
+erlaube die Domain in der App unter „Blocker“. Dort und im Web-Panel (auch auf dem iPhone) prüfst du einzelne Domains, schaltest Listen ab oder pausierst den Blocker 10 Minuten. Nach einem Update braucht es dafür einmal `./deploy/deploy.sh` und `./deploy/blocklist.sh`.
 Apps und Browser mit eigenem verschlüsselten DNS gehen am Blocker vorbei.
 
 ## Fehlerbehebung

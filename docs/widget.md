@@ -21,7 +21,7 @@ Anderer Tunnelname: `defaults write local.schleuse.bar tunnel <Name>`.
 
 ## Blocker
 
-Der Tab „Blocker“ zeigt, wie viele Domains der Server sperrt. Du kannst Domains erlauben, einzelne Listen abschalten und die Listen sofort aktualisieren. Änderungen wirken nach ein paar Sekunden für alle Geräte.
+Der Tab „Blocker“ zeigt, wie viele Domains der Server sperrt. Du kannst Domains erlauben, einzelne Listen abschalten und die Listen sofort aktualisieren. Änderungen wirken nach ein paar Sekunden für alle Geräte. Unter „Domain prüfen“ siehst du, ob und von welcher Liste eine Adresse gesperrt ist. „10 Min. pausieren“ schaltet das Sperren für alle Geräte kurz ab; danach läuft es von selbst wieder.
 
 ## Wann „Verbunden“ grün ist
 

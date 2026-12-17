@@ -2,11 +2,16 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"net/url"
 	"os"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"schleuse/internal/blocker"
 )
@@ -109,5 +114,73 @@ func TestBlockerRejectsBadInput(t *testing.T) {
 	}
 	if _, err := os.Stat(h.blockerRequest); !os.IsNotExist(err) {
 		t.Fatal("a rejected change was written")
+	}
+}
+
+func TestBlockerPause(t *testing.T) {
+	h := newHarness(t)
+	h.login()
+	h.writeBlockerStatus("state ok\ncount 5\nrev 0\n")
+	h.blocker("POST", "/api/blocker/pause", `{"minutes":10}`)
+	lines := strings.Split(h.blockerRequestText(), "\n")
+	until, err := strconv.ParseInt(strings.TrimPrefix(lines[2], "pause "), 10, 64)
+	if left := until - time.Now().Unix(); err != nil || left < 590 || left > 600 {
+		t.Fatalf("request %q", lines)
+	}
+
+	h.writeBlockerStatus(fmt.Sprintf("state ok\ncount 5\nrev 1\npaused %d\n", until))
+	if st := h.blocker("GET", "/api/blocker", nil); st.PausedUntil == nil || st.PausedUntil.Unix() != until {
+		t.Fatalf("pause not reported: %+v", st)
+	}
+	h.blocker("POST", "/api/blocker/pause", `{"minutes":0}`)
+	if got := h.blockerRequestText(); strings.Contains(got, "pause") {
+		t.Fatalf("pause not lifted: %q", got)
+	}
+	h.expect("POST", "/api/blocker/pause", `{"minutes":600}`, http.StatusBadRequest)
+}
+
+func TestBlockerCheck(t *testing.T) {
+	h := newHarness(t)
+	h.login()
+	h.writeBlockerStatus("state ok\ncount 2\nrev 0\n")
+	write := func(path, text string) {
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(h.blockerConf, "server:\n"+
+		"    local-zone: \"ads.example.\" always_nxdomain\n"+
+		"    local-zone: \"ok.ads.example.\" always_transparent\n")
+	lists := filepath.Join(filepath.Dir(h.blockerStatus), "lists")
+	write(filepath.Join(lists, "ublock.0"), "! comment\n||Ads.Example^$all\r\n||other.example^\n")
+	write(filepath.Join(lists, "peterlowe.0"), "127.0.0.1 ads.example\n")
+	write(filepath.Join(lists, "easylist.0"), "||ads.example^$third-party\n||bads.example^\n")
+
+	check := func(domain string) blocker.Result {
+		var res blocker.Result
+		b := h.expect("GET", "/api/blocker/check?domain="+url.QueryEscape(domain), nil, http.StatusOK)
+		if err := json.Unmarshal(b, &res); err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	res := check("https://Img.ADS.example/x.gif")
+	if res.Domain != "img.ads.example" || !res.Blocked || res.Rule != "ads.example" {
+		t.Fatalf("%+v", res)
+	}
+	if want := []string{"uBlock Werbung und Tracker", "Peter Lowe (Werbeserver)"}; !slices.Equal(res.Lists, want) {
+		t.Fatalf("lists %v", res.Lists)
+	}
+	for _, free := range []string{"ok.ads.example", "shop.example", "xads.example"} {
+		if res = check(free); res.Blocked || len(res.Lists) != 0 {
+			t.Fatalf("%s: %+v", free, res)
+		}
+	}
+	b := h.expect("GET", "/api/blocker/check?domain=nope", nil, http.StatusBadRequest)
+	if errCode(b) != "invalid_domain" {
+		t.Fatalf("code %q", errCode(b))
 	}
 }
