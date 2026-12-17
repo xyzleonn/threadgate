@@ -274,3 +274,8 @@ Unbound sperrt Domains aus uBlock filters (inkl. Badware und Privacy), EasyList,
 - Kein Protokoll gesperrter Anfragen: Der Server schreibt weiterhin keine DNS-Anfragen mit.
 - Pause: fest 10 Minuten, das Skript nimmt nie mehr als eine Stunde an. Ein `systemd-run`-Timer beendet sie; nach einem Neustart erneuert ihn der Apply-Dienst.
 - „Domain prüfen“ liest die aktive Unbound-Konfiguration und die zwischengespeicherten Listen, keine Anfrageprotokolle.
+
+## Menü der Menüleiste nutzt Systemglas
+
+- Kein eigener Hintergrund mehr im Menü, sondern das Material des Fensters; Karten und der Kreis im Kopf nutzen `glassEffect`.
+- Das Symbol bleibt ein reines Template-Bild ohne farbigen Punkt, wie die Symbole des Systems. Der Zustand „verbindet“ ist ein gestrichelter Faden, nicht blasser.

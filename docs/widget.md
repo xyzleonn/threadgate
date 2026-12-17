@@ -6,6 +6,10 @@ Braucht macOS 26, Xcode und die WireGuard-App mit einem Tunnel namens `schleuse`
 
 Die App hat ein Fenster und ein Menü in der Menüleiste:
 
+Das Menü hat keinen eigenen Hintergrund: Es zeigt das Systemglas, die Karten sind Glas. Mit „Transparenz reduzieren“
+werden sie deckend, mit „Kontrast erhöhen“ bekommen sie einen Rand. Das Symbol ist ein Template-Bild; die Zustände
+unterscheiden sich nur durch die Form.
+
 - **Verbindung:** großer Knopf, Status, Server, Up-/Download, VPN-IP.
 - **Übersicht:** eine eigene Mac-Seite mit Live-Werten, Geräten und Verlauf. Sie nutzt dieselbe Anmeldung
   wie die anderen Server-Seiten.

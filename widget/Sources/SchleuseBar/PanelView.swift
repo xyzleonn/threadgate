@@ -5,6 +5,7 @@ import SwiftUI
 struct PanelView: View {
     @Bindable var model: Model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let style = PhaseStyle(model.phase)
@@ -38,7 +39,7 @@ struct PanelView: View {
                     Divider().padding(.horizontal, 12)
                     killRow
                 }
-                .card(radius: 14)
+                .card(radius: 14, inMenu: true)
             }
             VStack(alignment: .leading, spacing: 0) {
                 DiagnosticsView(model: model, inMenu: true)
@@ -61,7 +62,6 @@ struct PanelView: View {
         }
         .padding(12)
         .frame(width: 304)
-        .background(Backdrop())
         .tint(Theme.accent)
     }
 
@@ -73,7 +73,7 @@ struct PanelView: View {
                 .frame(width: 24, height: 20)
                 .foregroundStyle(model.phase == .disconnected ? Theme.secondary : style.colour)
                 .frame(width: 36, height: 36)
-                .background(style.colour.opacity(0.14), in: Circle())
+                .glassEffect(.regular.tint(style.colour.opacity(0.22)), in: .circle)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(style.title).font(.headline).foregroundStyle(Theme.text)
@@ -94,6 +94,7 @@ struct PanelView: View {
                 .accessibilityValue(style.title)
         }
         .padding(.horizontal, 4)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: style.title)
     }
 
     @ViewBuilder private func subtitle(_ style: PhaseStyle) -> some View {
@@ -167,7 +168,7 @@ struct MenuRow: ButtonStyle {
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
             .background(
-                Theme.accent.opacity(!enabled ? 0 : configuration.isPressed ? 0.26 : hovered ? 0.16 : 0),
+                Color.primary.opacity(!enabled ? 0 : configuration.isPressed ? 0.14 : hovered ? 0.08 : 0),
                 in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .contentShape(.rect)
             .opacity(enabled ? 1 : 0.5)

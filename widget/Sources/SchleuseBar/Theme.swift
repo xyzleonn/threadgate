@@ -40,9 +40,21 @@ struct Card: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var scheme
     var radius: CGFloat = 18
+    /// In the menu the system glass shows through; no fill of our own.
+    var inMenu = false
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if inMenu && !reduceTransparency {
+            content
+                .glassEffect(.regular, in: shape)
+                .overlay(shape.strokeBorder(Theme.secondary, lineWidth: contrast == .increased ? 1 : 0))
+        } else {
+            filled(content, shape)
+        }
+    }
+
+    private func filled(_ content: Content, _ shape: RoundedRectangle) -> some View {
         content
             .background(reduceTransparency ? Theme.solid : Theme.glass, in: shape)
             .overlay(shape.strokeBorder(contrast == .increased ? Theme.secondary : Theme.border))
@@ -51,7 +63,9 @@ struct Card: ViewModifier {
 }
 
 extension View {
-    func card(radius: CGFloat = 18) -> some View { modifier(Card(radius: radius)) }
+    func card(radius: CGFloat = 18, inMenu: Bool = false) -> some View {
+        modifier(Card(radius: radius, inMenu: inMenu))
+    }
 }
 
 struct Backdrop: View {

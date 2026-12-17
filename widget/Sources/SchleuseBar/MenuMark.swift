@@ -5,17 +5,21 @@ extension MenuMark {
     /// The gate and thread of the app icon as a menu bar template image.
     /// The states differ in shape, so they read without colour.
     var image: NSImage {
-        let image = NSImage(size: NSSize(width: 19, height: 16), flipped: false) { _ in
+        let image = NSImage(size: NSSize(width: 20, height: 17), flipped: false) { _ in
+            // Drawn on 19 × 16 and scaled up to the weight of the system symbols.
+            let scale = NSAffineTransform()
+            scale.scaleX(by: 20.0 / 19, yBy: 17.0 / 16)
+            scale.concat()
             let gate = NSBezierPath(
                 roundedRect: NSRect(x: 4.75, y: 1.75, width: 9.5, height: 12.5), xRadius: 3, yRadius: 3)
-            gate.lineWidth = 1.5
+            gate.lineWidth = 1.6
             NSColor.black.set()
 
             let thread = NSBezierPath()
             thread.move(to: NSPoint(x: 1, y: 6.6))
             thread.curve(to: NSPoint(x: 18, y: 9.4),
                          controlPoint1: NSPoint(x: 8.5, y: 5), controlPoint2: NSPoint(x: 10.5, y: 11))
-            thread.lineWidth = 1.3
+            thread.lineWidth = 1.6
             thread.lineCapStyle = .round
 
             switch self {
@@ -27,14 +31,15 @@ extension MenuMark {
                 NSGraphicsContext.saveGraphicsState()
                 gate.addClip()
                 NSGraphicsContext.current?.compositingOperation = .destinationOut
-                thread.lineWidth = 1.6
+                thread.lineWidth = 2
                 thread.stroke()
                 NSGraphicsContext.restoreGraphicsState()
             case .idle:
                 gate.stroke()
             case .busy:
                 gate.stroke()
-                NSColor.black.withAlphaComponent(0.45).set()
+                // A dashed thread reads as "working" on any bar, unlike a faint one.
+                thread.setLineDash([2.4, 2.6], count: 2, phase: 0)
                 thread.stroke()
             case .problem:
                 gate.stroke()
