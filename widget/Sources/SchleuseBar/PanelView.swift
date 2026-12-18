@@ -33,7 +33,7 @@ struct PanelView: View {
                         rate("Upload", "arrow.up", model.rates?.up)
                     }
                     if model.trafficThread {
-                        TrafficThread(pulse: model.trafficPulse, active: model.panelAvailable)
+                        TrafficThread(pulse: model.trafficPulse, rates: model.panelAvailable ? model.rates : nil)
                             .padding(.horizontal, 12)
                     }
                     Divider().padding(.horizontal, 12)
@@ -178,26 +178,57 @@ struct MenuRow: ButtonStyle {
 
 private struct TrafficThread: View {
     let pulse: Int
-    let active: Bool
+    let rates: Rates?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var glints: [UUID] = []
 
     var body: some View {
-        Capsule()
-            .fill(.clear)
-            .overlay {
-                if active && !reduceMotion {
-                    Capsule()
-                        .fill(LinearGradient(colors: [.clear, Theme.accentText, .clear],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .keyframeAnimator(initialValue: 0.0, trigger: pulse) { view, opacity in
-                            view.opacity(opacity)
-                        } keyframes: { _ in
-                            LinearKeyframe(1, duration: 0.07)
-                            LinearKeyframe(0, duration: 0.23)
+        GeometryReader { proxy in
+            if let rates, !reduceMotion {
+                ForEach(glints, id: \.self) { id in
+                    TrafficGlint(width: proxy.size.width) {
+                        glints.removeAll { $0 == id }
+                    }
+                }
+                Color.clear
+                    .task(id: pulse) {
+                        guard rates.hasVisibleActivity else { return }
+                        glints.append(UUID())
+                        if rates.down + rates.up >= 1_000_000 {
+                            try? await Task.sleep(for: .milliseconds(500))
+                            guard !Task.isCancelled else { return }
+                            glints.append(UUID())
                         }
+                    }
+                    .onDisappear { glints.removeAll() }
+            }
+        }
+        .frame(height: 2)
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}
+
+private struct TrafficGlint: View {
+    let width: CGFloat
+    let finished: () -> Void
+    @State private var crossed = false
+
+    var body: some View {
+        let length = width * 0.26
+        let accent = Theme.accentText
+        Capsule()
+            .fill(LinearGradient(colors: [.clear, accent.opacity(0.16), accent.opacity(0.72),
+                                          accent.opacity(0.16), .clear],
+                                 startPoint: .leading, endPoint: .trailing))
+            .frame(width: length, height: 2)
+            .offset(x: crossed ? width : -length)
+            .onAppear {
+                withAnimation(.linear(duration: 1.5)) {
+                    crossed = true
+                } completion: {
+                    finished()
                 }
             }
-            .frame(height: 2)
-            .accessibilityHidden(true)
     }
 }

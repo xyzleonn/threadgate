@@ -84,6 +84,6 @@ Leak-Test (fragt macOS den DNS-Server im Tunnel, geht IPv6 durch den Tunnel) und
 Tracker-Blocker antwortet. Kein fremder Dienst wird dafür gefragt. Unter
 **Verbindungsverlauf** findest du die letzten Ereignisse seit dem Start der App. Der Verlauf wird
 beim Beenden verworfen. In den Einstellungen wählst du auch, ob die Menüleiste die Latenz oder die
-gesamte Datenrate anzeigen soll und ob der Glasfaden im Menü aufleuchtet.
+gesamte Datenrate anzeigen soll und ob bei Datenverkehr ein Schimmer über den Glasfaden im Menü gleitet.
 **Sensible Daten ausblenden** zeigt Server-Adresse, VPN-IPs, DNS und Netz als Punkte, etwa für
 Screenshots. Gerätenamen und Datenmengen bleiben sichtbar, ebenso der QR-Code beim Einrichten.

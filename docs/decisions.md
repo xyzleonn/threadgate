@@ -285,3 +285,13 @@ Unbound sperrt Domains aus uBlock filters (inkl. Badware und Privacy), EasyList,
 - Die Übersicht bündelt Serverzustand, Weiterleitung und DNS. Das Fadenmotiv ist dekorativ. Bei unterbrochenem Live-Stream verschwinden aktuelle Raten und Gerätedaten aus der Übersicht.
 - Verlauf und Geräte stehen auf breiten Bildschirmen nebeneinander, mobil untereinander. Die Navigation sitzt mobil unten und berücksichtigt die sicheren Bildschirmränder.
 - Die Oberfläche verwendet die bestehenden Datenquellen. Die Tabelle zum Diagramm bleibt zugänglich.
+
+## Glasfaden im Mac-Menü (18.12.2026)
+
+Bei sichtbarem Datenverkehr gleitet ein Schimmer von links nach rechts über den Glasfaden.
+Ab 1 MB/s für Download und Upload zusammen folgt nach einer halben Sekunde ein zweiter.
+So bleibt die Geschwindigkeit gleich. Bei „Bewegung reduzieren“ bleibt die Linie ruhig.
+
+## Tempo des Glasfadens (18.12.2026)
+
+Ein Durchlauf dauert 1,5 Sekunden. Der Abstand zum zweiten Schimmer bleibt gleich.

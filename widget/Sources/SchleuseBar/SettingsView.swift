@@ -32,7 +32,7 @@ struct SettingsView: View {
                         .labelsHidden()
                         .disabled(model.requestingNotifications)
                 }
-                row("waveform.path", "Glasfaden", "Leuchtet im Menü kurz auf, wenn der Tunnel Daten überträgt.") {
+                row("waveform.path", "Glasfaden", "Bei Datenverkehr gleitet ein Schimmer durch die Linie im Menü.") {
                     Toggle("Glasfaden", isOn: $model.trafficThread)
                         .toggleStyle(.switch)
                         .labelsHidden()
