@@ -168,6 +168,25 @@ test('logout cancels pending stream retries', async ({ page }) => {
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
+  test('dashboard layout in ' + colorScheme, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await login(page);
+    await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme);
+    const traffic = page.getByRole('heading', { name: 'Datenverkehr' });
+    const devices = page.getByRole('heading', { name: 'Deine Geräte' });
+    await expect(traffic).toBeVisible();
+    await expect(devices).toBeVisible();
+    const width = await page.evaluate(() => innerWidth);
+    const first = await traffic.boundingBox();
+    const second = await devices.boundingBox();
+    if (width >= 940) expect(second!.x).toBeGreaterThan(first!.x + first!.width);
+    else expect(second!.y).toBeGreaterThan(first!.y + first!.height);
+    await page.getByText('7 Tage', { exact: true }).click();
+    await expect(page.getByRole('radio', { name: '7 Tage' })).toBeChecked();
+    await page.getByRole('link', { name: /Verwalten/ }).click();
+    await expect(page).toHaveURL(/#\/geraete$/);
+  });
+
   test('embedded panel follows macOS in ' + colorScheme, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 580, height: 480 });

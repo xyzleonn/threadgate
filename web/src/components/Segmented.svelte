@@ -29,15 +29,15 @@
     grid-auto-columns: 1fr;
     padding: 3px;
     background: var(--sunken);
-    border-radius: var(--pill);
+    border-radius: var(--radius-s);
   }
   .thumb {
     position: absolute;
     top: 3px;
     bottom: 3px;
     left: 3px;
-    border-radius: var(--pill);
-    background: var(--glass-strong);
+    border-radius: var(--radius-s);
+    background: var(--surface);
     box-shadow:
       inset 0 1px 0 var(--shine),
       0 2px 8px rgb(20 10 60 / 0.16);
@@ -61,8 +61,8 @@
     justify-content: center;
     align-items: center;
     min-height: var(--touch);
-    padding: 0 var(--space-3);
-    border-radius: var(--pill);
+    padding: 0 8px;
+    border-radius: var(--radius-s);
     color: var(--muted);
     white-space: nowrap;
     cursor: pointer;

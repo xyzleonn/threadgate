@@ -1,7 +1,7 @@
 <script lang="ts" module>
   // Own 20x20 line icons, so no icon library or font is needed.
   const paths = {
-    overview: 'M3 4v12M17 4v12M3 10h5M12 10h5M8 6l2 4-2 4M12 6l-2 4 2 4',
+    overview: 'M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z',
     devices: 'M3 5h10v8H3zM1.500 16h13M15 8h3v9h-3z',
     phone: 'M6 2.500h8v15H6zM9 15h2',
     tablet: 'M4 2.500h12v15H4zM9 15h2',

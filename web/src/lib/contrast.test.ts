@@ -51,7 +51,7 @@ describe.each([
   const behind = ['bg', 'aura-1', 'aura-2', 'aura-3'].map((k) => t[k]!);
   const glass = behind.map((b) => over(t['glass']!, b));
   const dialog = behind.map((b) => over(t['glass-strong']!, b));
-  const surfaces = [...behind.slice(0, 1), ...glass, ...dialog];
+  const surfaces = [t['surface']!, ...behind.slice(0, 1), ...glass, ...dialog];
 
   const check = (fg: string, backgrounds: Rgba[], min: number) => {
     const worst = Math.min(...backgrounds.map((bg) => ratio(over(t[fg]!, bg), bg)));
@@ -59,7 +59,8 @@ describe.each([
   };
 
   it('text is readable', () => {
-    for (const fg of ['text', 'muted', 'accent', 'ok', 'warn', 'bad']) check(fg, surfaces, 4.5);
+    for (const fg of ['text', 'muted', 'accent', 'upload', 'ok', 'warn', 'bad'])
+      check(fg, surfaces, 4.5);
   });
   it('text on fields and soft buttons is readable', () => {
     const filled = [...glass, ...dialog].map((b) => over(t['sunken']!, b));

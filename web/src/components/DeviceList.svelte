@@ -7,7 +7,7 @@
     $props();
 </script>
 
-<ul class="panel">
+<ul class:panel={!!onmore} class:compact={!onmore}>
   {#each devices as d (d.ipv4)}
     <li class:paused={d.status === 'paused'}>
       <span class="kind"><Icon name={d.kind} /></span>
@@ -35,8 +35,6 @@
         <button type="button" onclick={() => onmore(d)} aria-label="Aktionen für {d.name}">
           <Icon name="more" />
         </button>
-      {:else}
-        <span></span>
       {/if}
     </li>
   {/each}
@@ -147,6 +145,46 @@
     }
     .ip {
       display: block;
+    }
+  }
+
+  .compact li {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    padding: 18px 0;
+    gap: 12px;
+  }
+  .compact .ip {
+    display: none;
+  }
+  .compact .kind {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: var(--bg);
+    box-shadow: none;
+  }
+  .compact .title {
+    font-weight: 650;
+  }
+  .compact .status {
+    margin-top: 3px;
+  }
+  .compact i.active {
+    background: #24c891;
+    border: 0;
+  }
+  @media (max-width: 600px) {
+    .compact li {
+      padding: 12px 0;
+      gap: 9px;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+    }
+    .compact .kind {
+      width: 36px;
+      height: 36px;
+    }
+    .compact .title {
+      font-size: 0.875rem;
     }
   }
 </style>

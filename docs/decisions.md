@@ -279,3 +279,9 @@ Unbound sperrt Domains aus uBlock filters (inkl. Badware und Privacy), EasyList,
 
 - Kein eigener Hintergrund mehr im Menü, sondern das Material des Fensters; Karten und der Kreis im Kopf nutzen `glassEffect`.
 - Das Symbol bleibt ein reines Template-Bild ohne farbigen Punkt, wie die Symbole des Systems. Der Zustand „verbindet“ ist ein gestrichelter Faden, nicht blasser.
+
+## Web-Dashboard für Desktop und Mobil (18.12.2026)
+
+- Die Übersicht bündelt Serverzustand, Weiterleitung und DNS. Das Fadenmotiv ist dekorativ. Bei unterbrochenem Live-Stream verschwinden aktuelle Raten und Gerätedaten aus der Übersicht.
+- Verlauf und Geräte stehen auf breiten Bildschirmen nebeneinander, mobil untereinander. Die Navigation sitzt mobil unten und berücksichtigt die sicheren Bildschirmränder.
+- Die Oberfläche verwendet die bestehenden Datenquellen. Die Tabelle zum Diagramm bleibt zugänglich.

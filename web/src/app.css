@@ -3,17 +3,18 @@
 /* Design tokens. Light and dark are chosen separately, not inverted. */
 :root {
   color-scheme: light;
-  --bg: #f3f5fc;
+  --bg: #f3f6fb;
   --aura-1: #cfe6fd;
   --aura-2: #e8f4fd;
   --aura-3: #e4e6fb;
   --surface: #ffffff;
   --sunken: rgb(52 90 160 / 0.07);
-  --text: #111827;
-  --muted: #526077;
-  --line: rgb(17 24 39 / 0.08);
+  --text: #121f34;
+  --muted: #56667d;
+  --line: #dfe6ef;
   --line-strong: #73819a;
-  --accent: #1d5ed8;
+  --accent: #1561d6;
+  --upload: #00796e;
   --accent-deep: #1a50b8;
   --accent-contrast: #ffffff;
   --accent-soft: rgb(52 120 246 / 0.12);
@@ -38,7 +39,7 @@
 
   --radius-s: 10px;
   --radius-m: 14px;
-  --radius-l: 22px;
+  --radius-l: 24px;
   --pill: 999px;
 
   --text-s: 0.8125rem;
@@ -71,17 +72,18 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #0b0f17;
+    --bg: #0c1017;
     --aura-1: #14233f;
     --aura-2: #121826;
     --aura-3: #141f38;
-    --surface: #1b2333;
+    --surface: #151b25;
     --sunken: rgb(255 255 255 / 0.06);
-    --text: #f1f5f9;
-    --muted: #a3b0c4;
-    --line: rgb(255 255 255 / 0.08);
+    --text: #f2f5fb;
+    --muted: #a1aec2;
+    --line: #293240;
     --line-strong: #8290ab;
-    --accent: #6ea3ff;
+    --accent: #76afff;
+    --upload: #46c9bb;
     --accent-deep: #8ab5ff;
     --accent-contrast: #06132e;
     --accent-soft: rgb(76 141 255 / 0.18);
@@ -100,17 +102,18 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0b0f17;
+  --bg: #0c1017;
   --aura-1: #14233f;
   --aura-2: #121826;
   --aura-3: #141f38;
-  --surface: #1b2333;
+  --surface: #151b25;
   --sunken: rgb(255 255 255 / 0.06);
-  --text: #f1f5f9;
-  --muted: #a3b0c4;
-  --line: rgb(255 255 255 / 0.08);
+  --text: #f2f5fb;
+  --muted: #a1aec2;
+  --line: #293240;
   --line-strong: #8290ab;
-  --accent: #6ea3ff;
+  --accent: #76afff;
+  --upload: #46c9bb;
   --accent-deep: #8ab5ff;
   --accent-contrast: #06132e;
   --accent-soft: rgb(76 141 255 / 0.18);
@@ -127,7 +130,6 @@
 }
 
 @layer base {
-  /* Soft light behind the glass, so there is something to see through. */
   html {
     background: var(--bg);
   }
@@ -142,15 +144,10 @@
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
+  body:not(:has(.shell)) {
     background:
-      radial-gradient(60% 48% at 12% 8%, var(--aura-1), transparent 72%),
-      radial-gradient(52% 46% at 92% 26%, var(--aura-2), transparent 72%),
-      radial-gradient(70% 52% at 62% 104%, var(--aura-3), transparent 72%);
+      radial-gradient(ellipse at top left, var(--aura-1), transparent 65%),
+      radial-gradient(ellipse at bottom right, var(--aura-3), var(--aura-2));
   }
   h1 {
     font-size: var(--text-xl);
@@ -169,15 +166,15 @@
   }
 }
 
-/* One grouped pane of glass. Never nest these. */
 .panel {
   border-radius: var(--radius-l);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  box-shadow:
-    inset 0 1px 0 var(--shine),
-    inset 0 0 0 1px var(--rim),
-    var(--shadow);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  :root {
+    --radius-l: 20px;
+  }
 }
 @media (prefers-contrast: more) {
   :root,
@@ -255,6 +252,7 @@
   --text-xl: 1.625rem;
 }
 :root[data-embedded] .shell {
+  padding: 0;
   max-width: 728px;
 }
 :root[data-embedded] main {

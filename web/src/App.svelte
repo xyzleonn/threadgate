@@ -66,18 +66,23 @@
   </a>
   <div class="shell">
     <header class="chrome top">
-      <p class="brand">Threadgate</p>
-      <button type="button" class="search" onclick={() => (app.palette = true)}>
-        <Icon name="search" />Befehle<kbd>⌘K</kbd>
+      <p class="brand"><img alt="" width="34" height="34" src="/icon-192.png" />Threadgate</p>
+      <nav class="chrome" aria-label="Hauptmenü">
+        {#each nav as item (item.href)}
+          <a href={item.href} aria-current={route === item.href ? 'page' : undefined}>
+            <Icon name={item.icon} />{item.label}
+          </a>
+        {/each}
+      </nav>
+      <button
+        type="button"
+        class="search"
+        aria-label="Befehle"
+        onclick={() => (app.palette = true)}
+      >
+        <Icon name="search" /><span>Befehle</span><kbd>⌘K</kbd>
       </button>
     </header>
-    <nav class="chrome" aria-label="Hauptmenü">
-      {#each nav as item (item.href)}
-        <a href={item.href} aria-current={route === item.href ? 'page' : undefined}>
-          <Icon name={item.icon} />{item.label}
-        </a>
-      {/each}
-    </nav>
     <main id="main" tabindex="-1">
       {#if route === '#/geraete'}
         <Devices />
@@ -110,59 +115,97 @@
     background: var(--surface);
   }
   .shell {
-    max-width: 54rem;
-    margin: 0 auto;
+    max-width: 1224px;
+    margin: auto;
+    padding: 0 16px;
   }
   main {
-    padding: var(--space-6) var(--space-4) calc(128px + env(safe-area-inset-bottom));
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
     outline: none;
     view-transition-name: page;
   }
-  .top {
-    display: none;
+  main:has(:global(.page-head)) {
+    max-width: 820px;
+    margin: auto;
   }
-  /* Phones: a floating glass tab bar. */
-  nav {
-    position: fixed;
-    right: var(--space-4);
-    bottom: max(var(--space-3), env(safe-area-inset-bottom));
-    left: var(--space-4);
-    z-index: 1;
-    display: flex;
-    gap: var(--space-1);
-    padding: 6px;
-    border-radius: var(--radius-l);
-    background: var(--glass-strong);
-    backdrop-filter: var(--blur);
-    box-shadow:
-      inset 0 0 0 1px var(--rim),
-      var(--shadow);
-  }
+  .top,
+  .brand,
+  .search,
+  nav,
   nav a {
     display: flex;
-    flex: 1;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 2px;
-    min-height: 52px;
-    border-radius: var(--radius-m);
-    color: var(--muted);
-    font-size: 0.75rem;
-    font-weight: 550;
-    transition:
-      background var(--motion),
-      color var(--quick),
-      scale var(--pop);
   }
-  nav a:active {
-    scale: 0.96;
+  .top {
+    height: 70px;
+    justify-content: space-between;
+  }
+  .brand {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    gap: 10px;
+  }
+  img {
+    border-radius: 10px;
+  }
+  .search {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    gap: 10px;
+    color: var(--muted);
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .search span,
+  kbd {
+    display: none;
+  }
+  nav {
+    position: fixed;
+    z-index: 2;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    justify-content: space-around;
+    background: color-mix(in srgb, var(--glass-strong) 35%, var(--surface));
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    border-top: 1px solid var(--line);
+    padding: 8px max(4px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+      max(4px, env(safe-area-inset-left));
+  }
+  nav a {
+    min-height: 52px;
+    min-width: 44px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    font-size: 0.6875rem;
+    font-weight: 550;
+    color: var(--muted);
+    border-radius: 12px;
+    padding: 4px;
+    overflow-wrap: anywhere;
+  }
+  nav a,
+  .search {
+    transition: transform var(--quick);
+  }
+  nav a:active,
+  .search:active {
+    transform: scale(0.96);
   }
   nav a[aria-current] {
-    background: var(--surface);
-    box-shadow: var(--shadow);
     color: var(--accent);
     font-weight: 600;
+  }
+  @media (hover: hover) {
+    nav a:hover,
+    .search:hover {
+      background: var(--sunken);
+    }
   }
   .toasts {
     position: fixed;
@@ -172,48 +215,61 @@
     translate: -50% 0;
     white-space: nowrap;
   }
-  /* Larger screens: the tabs sit on top. */
-  @media (min-width: 768px) {
+  @media (min-width: 800px) {
+    .shell {
+      padding: 0 32px;
+    }
     .top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: var(--space-6) var(--space-8) var(--space-3);
+      height: 82px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--line);
     }
     .brand {
-      font-size: var(--text-l);
-      font-weight: 650;
-      letter-spacing: -0.012em;
-    }
-    .search {
-      display: flex;
-      align-items: center;
-      gap: var(--space-3);
-      min-height: var(--touch);
-      padding: 0 var(--space-4);
-      border-radius: var(--pill);
-      background: var(--sunken);
-      color: var(--muted);
-      font-size: var(--text-s);
-      cursor: pointer;
-    }
-    kbd {
-      font-family: var(--font);
+      font-size: 21px;
     }
     nav {
       position: static;
-      margin: 0 var(--space-8);
-      background: var(--glass);
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      padding: 0;
+      gap: 4px;
+      border: 0;
     }
     nav a {
-      min-height: 62px;
-      font-size: var(--text-s);
+      flex-direction: row;
+      padding: 0 10px;
+      gap: 7px;
+      min-height: 44px;
+      font-size: 0.875rem;
+    }
+    nav a[aria-current] {
+      background: var(--accent-soft);
     }
     main {
-      padding: var(--space-6) var(--space-8) var(--space-12);
+      padding-bottom: 48px;
     }
     .toasts {
-      bottom: var(--space-6);
+      bottom: 24px;
+    }
+  }
+  @media (min-width: 980px) {
+    nav a {
+      padding: 0 16px;
+    }
+    .search {
+      width: auto;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-size: 0.875rem;
+    }
+    .search span,
+    kbd {
+      display: block;
+    }
+    kbd {
+      margin-left: 10px;
     }
   }
 </style>
