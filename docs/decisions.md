@@ -295,3 +295,9 @@ So bleibt die Geschwindigkeit gleich. Bei „Bewegung reduzieren“ bleibt die L
 ## Tempo des Glasfadens (18.12.2026)
 
 Ein Durchlauf dauert 1,5 Sekunden. Der Abstand zum zweiten Schimmer bleibt gleich.
+
+## CI-Prüfung (18.12.2026)
+
+CI führt `make check` auf Linux und `swift test --package-path widget` auf macOS aus. Der lokale Schnellcheck bleibt für gezielte Entwicklungsprüfungen verfügbar. Runner installieren die bereits lokal verwendete golangci-lint-Version 2.16.0. Gitleaks 8.30.1 prüft neue Git-Änderungen in CI und lokal vor Commits, damit versehentlich enthaltene Geheimnisse vor der Veröffentlichung erkannt werden. Die lokale Prüfung gibt nur den Status aus; CI deaktiviert Kommentare, Berichte und Uploads mit Fundstellen.
+
+Der macOS-Job nutzt den Xcode-27-Runner (arm64), nachdem der macOS-26-Runner in der Warteschlange abgebrochen wurde. Der Swift-Pakettest und das Mindestziel macOS 26 bleiben gleich.
