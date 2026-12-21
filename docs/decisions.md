@@ -342,7 +342,7 @@ Rahmen und Balken zeichnet eigener Code.
 
 `threadgate watch` schreibt bei jeder Änderung eine JSON-Zeile mit `state` und, wenn eine Meldung angebracht ist,
 `event`. Die Quickshell-Leiste startet es, zeigt den Zustand und die Meldungen. Ein eigener Dienst entfällt.
-`desktop/` enthält die Komponente und den Patch für die Konfiguration.
+`desktop/` enthält die Komponente und das Installationsskript.
 
 - Prüfung und Regeln für „Gesichert“ teilt sich `watch` mit dem Dashboard (`monitor.go`).
 - Meldungen wie am Mac (D-42): Unterbrechung nach acht Sekunden ohne bestätigte Verbindung, danach die Entwarnung.
@@ -382,3 +382,15 @@ Server (`blocker.threadgate.home.arpa`).
 - **IPv4 und IPv6:** Der Kernel nennt die Absenderadresse für ein öffentliches Ziel. Gesendet wird dabei nichts.
 - „Kein Leak gefunden“ steht nur da, wenn alles geprüft werden konnte. „Nicht geprüft“ ist kein Erfolg.
 - Ein inaktiver Blocker ist kein Leak und ändert den Exit-Code nicht.
+
+## Linux-Client: Installation (21.12.2026)
+
+`desktop/install.sh` installiert, aktualisiert und entfernt Programm, Leiste und Kill Switch. Es läuft als normaler
+Nutzer und ruft `sudo` nur für den Kill Switch.
+
+- **Ankerzeilen statt Patch:** Der erste Entwurf nutzte `patch`. Ändert sich im Rice eine Nachbarzeile, fügt `patch` mit
+  Unschärfe denselben Block ein zweites Mal ein. Jetzt sucht das Skript je Datei genau eine Zeile und prüft vorher, ob
+  der Eintrag schon da ist.
+- Erst werden alle Dateien geprüft, dann die erste geändert. Entfernt werden nur Zeilen, die unverändert von uns sind.
+- Beim Entfernen kommt der Kill Switch zuerst. Scheitert das, bleibt `threadgate` da, um ihn auszuschalten.
+- Das VPN-Profil bleibt beim Entfernen liegen: Der private Schlüssel lässt sich nicht wiederherstellen.
