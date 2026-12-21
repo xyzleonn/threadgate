@@ -3,7 +3,7 @@ SHELL := /bin/bash
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: help dev check check-go check-web test build build-web fmt clean
+.PHONY: help dev check check-deploy check-killswitch check-go check-web test build build-web fmt clean
 
 help: ## Diese Hilfe
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -11,11 +11,14 @@ help: ## Diese Hilfe
 dev: ## Backend (Mock) + Frontend mit Hot Reload starten
 	@./scripts/dev.sh
 
-check: check-go check-web check-deploy ## Alle Checks: Format, Lint, Typen, Tests, Build
+check: check-go check-web check-deploy check-killswitch ## Alle Checks: Format, Lint, Typen, Tests, Build
 
 check-deploy:
 	./deploy/test-install.sh
 	./deploy/test-blocklist.sh
+
+check-killswitch:
+	./desktop/killswitch/test.sh
 
 check-go:
 	@test -z "$$(gofmt -l cmd internal)" || { gofmt -l cmd internal; echo "gofmt: Dateien oben formatieren (make fmt)"; exit 1; }

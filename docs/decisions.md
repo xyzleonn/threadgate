@@ -301,3 +301,72 @@ Ein Durchlauf dauert 1,5 Sekunden. Der Abstand zum zweiten Schimmer bleibt gleic
 CI führt `make check` auf Linux und `swift test --package-path widget` auf macOS aus. Der lokale Schnellcheck bleibt für gezielte Entwicklungsprüfungen verfügbar. Runner installieren die bereits lokal verwendete golangci-lint-Version 2.16.0. Gitleaks 8.30.1 prüft neue Git-Änderungen in CI und lokal vor Commits, damit versehentlich enthaltene Geheimnisse vor der Veröffentlichung erkannt werden. Die lokale Prüfung gibt nur den Status aus; CI deaktiviert Kommentare, Berichte und Uploads mit Fundstellen.
 
 Der macOS-Job nutzt den Xcode-27-Runner (arm64), nachdem der macOS-26-Runner in der Warteschlange abgebrochen wurde. Der Swift-Pakettest und das Mindestziel macOS 26 bleiben gleich.
+
+## Linux-Client: Verbindungskern (21.12.2026)
+
+`threadgate` ist ein Go-Programm nur für den CachyOS-PC mit den Befehlen `import`, `up`, `down`, `toggle` und
+`status`. Das Terminal-Dashboard folgt. Server und API bleiben unverändert.
+
+Den Tunnel baut NetworkManager auf, angesprochen über D-Bus: kein root, keine Shell-Befehle. Neue Abhängigkeit
+dafür: `github.com/godbus/dbus/v5`, reines Go und ohne weitere Pakete. Das D-Bus-Protokoll selbst zu schreiben
+wäre mehr Code und fehleranfälliger. `internal/wg` bleibt der Weg zu WireGuard auf dem Server, der PC spricht
+nur mit NetworkManager.
+
+- **Schlüssel:** Der private Schlüssel liegt nur bei NetworkManager (`/etc/NetworkManager/system-connections`,
+  root, 0600). Lesen und nutzen darf das Profil nur der importierende Nutzer und root. Fehler nennen die Zeile
+  der Datei, nie ihren Inhalt. Meldungen von NetworkManager zum Import werden nicht weitergegeben.
+- **Import:** Unbekannte Einträge wie `PostUp` oder ein zweiter Peer brechen ab, statt still zu entfallen.
+- **Profil:** feste UUID, kein automatisches Verbinden. DNS-Priorität −50 und Suchdomain `~`, damit
+  `systemd-resolved` nicht zusätzlich den Router fragt (T13). Am 21.12.2026 am echten Tunnel geprüft: IPv4, IPv6 und DNS laufen
+  hindurch, nach dem Trennen ist alles wie vorher.
+- **„Gesichert“** wie am Mac: Der Tunnel ist aktiv, die Route zum Panel führt hindurch und `/api/health` hat
+  gerade geantwortet. NetworkManager allein meldet WireGuard auch ohne Handshake als aktiv.
+- Antwortet der Server nach `up` nicht, bleibt der Tunnel stehen. Trennen würde den Verkehr am VPN vorbeileiten.
+
+## Linux-Client: Terminal-Dashboard (21.12.2026)
+
+`threadgate` ohne Argumente öffnet das Dashboard: Zustand, Antwortzeit, VPN-Adresse, Verlauf von Download und
+Upload und die letzten Ereignisse. `c` verbindet oder trennt, `q` schließt, das VPN bleibt dabei, wie es ist.
+Farben und Aufbau wie bei `gatewatch`.
+
+Neue Abhängigkeiten: `charm.land/bubbletea/v2` für Tastatur, Größenänderungen und das Wiederherstellen des Terminals und
+`charm.land/lipgloss/v2` für Farben. Beide sind reines Go und stecken nur in `cmd/threadgate`, nicht im Server.
+Rahmen und Balken zeichnet eigener Code.
+
+- „Gesichert“ gilt höchstens 12 Sekunden nach der letzten Antwort, gemessen mit der Wanduhr. Die monotone Uhr
+  steht im Ruhezustand, eine alte Antwort sähe danach frisch aus.
+- Wechselt der Tunnel oder führt die Route an ihm vorbei, zählen frühere und noch laufende Antworten nicht mehr.
+- Die Zähler kommen aus `/sys/class/net`, der Verlauf bleibt nur im Speicher.
+
+## Linux-Client: Leiste und Meldungen (21.12.2026)
+
+`threadgate watch` schreibt bei jeder Änderung eine JSON-Zeile mit `state` und, wenn eine Meldung angebracht ist,
+`event`. Die Quickshell-Leiste startet es, zeigt den Zustand und die Meldungen. Ein eigener Dienst entfällt.
+`desktop/` enthält die Komponente und den Patch für die Konfiguration.
+
+- Prüfung und Regeln für „Gesichert“ teilt sich `watch` mit dem Dashboard (`monitor.go`).
+- Meldungen wie am Mac (D-42): Unterbrechung nach acht Sekunden ohne bestätigte Verbindung, danach die Entwarnung.
+  Dazu kommt „Tunnel weggefallen“, denn dann läuft der Verkehr ohne VPN weiter. Nur für Verbindungen, die einmal
+  bestätigt waren.
+- Ob jemand selbst getrennt hat, sagt der Grund im Signal `StateChanged` von NetworkManager. Es zählt der erste
+  Grund, spätere Signale nennen nur die Folge. Mit dem Signal gilt der Tunnel sofort als beendet, sonst würde die
+  letzte Antwort die Warnung nach dem eigenen Trennen wieder scharf schalten.
+- Alle 30 Sekunden wiederholt `watch` den Zustand. Ist die Leiste weg, scheitert das Schreiben und `watch` endet.
+  Endet umgekehrt `watch`, zeigt die Leiste nicht weiter „gesichert“.
+- Die Zeilen enthalten weder Adressen noch Schlüssel.
+
+## Linux-Client: Kill Switch (21.12.2026)
+
+Ein systemd-Dienst lädt feste nftables-Regeln in eine eigene Tabelle. `threadgate` schaltet ihn über D-Bus, eine
+polkit-Regel erlaubt das genau einem Nutzer für genau diesen Dienst. Damit läuft kein eigener Code als root. Ein
+eigener root-Dienst wäre mehr privilegierter Code, Regeln in `ufw` würden sich mit den vorhandenen mischen.
+
+- **Keine Ausnahme für bestehende Verbindungen**, sie liefen sonst nach dem Wegfall des Tunnels außen weiter.
+- DNS (53, 853) und das VPN-Netz gehen nur durch den Tunnel, auch nicht zum Router. DNS über HTTPS ins Internet
+  ist wie alles andere gesperrt.
+- Eigenes Trennen schaltet ihn aus, aber erst nach dem Tunnel. Nach einem Neustart ist er aus.
+- Einschalten nur bei „Gesichert“. Antwortet der Server danach nicht, wird er zurückgenommen, auch nach Strg+C.
+- Ein nicht lesbarer Zustand gilt nie als „aus“.
+- **Grenze:** `threadgate` sieht den Dienst, nicht die Regeln selbst, denn die liest nur root. Löscht ein anderes
+  Programm mit root-Rechten alle nftables-Regeln, zeigt die Leiste ihn weiter als aktiv.
+- Die Regeln prüft `desktop/killswitch/test.sh` in eigenen Netzwerk-Namespaces.

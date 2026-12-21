@@ -1,0 +1,36 @@
+# Threadgate kill switch. install.sh fills in the address of the VPN server.
+# Own table: ufw and other rules stay untouched. There is no exception for
+# established connections, otherwise they would go on past the tunnel.
+table inet threadgate_killswitch
+delete table inet threadgate_killswitch
+
+table inet threadgate_killswitch {
+	chain allowed {
+		oifname "threadgate" accept
+
+		# DNS and the VPN's own network never go anywhere but the tunnel.
+		meta l4proto { tcp, udp } th dport { 53, 853 } reject with icmpx type admin-prohibited
+		ip daddr 10.66.0.0/24 reject with icmpx type admin-prohibited
+
+		# The home network.
+		ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 224.0.0.0/4, 255.255.255.255 } accept
+		ip6 daddr { fc00::/7, fe80::/10, ff00::/8 } accept
+		icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit } accept
+
+		reject with icmpx type admin-prohibited
+	}
+
+	chain output {
+		type filter hook output priority filter + 10; policy drop;
+		oifname "lo" accept
+		# The encrypted tunnel itself.
+		@FAMILY@ daddr @ADDRESS@ udp dport @PORT@ accept
+		jump allowed
+	}
+
+	# Containers and virtual machines.
+	chain forward {
+		type filter hook forward priority filter + 10; policy drop;
+		jump allowed
+	}
+}
