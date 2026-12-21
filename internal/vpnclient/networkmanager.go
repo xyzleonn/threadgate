@@ -32,6 +32,9 @@ const (
 	nmActivating   = 1
 	nmActivated    = 2
 	nmDeactivating = 3
+	nmDeactivated  = 4
+
+	nmReasonUser = 2 // NMActiveConnectionStateReason: ended on request
 )
 
 var (
@@ -49,6 +52,9 @@ var (
 type bus interface {
 	call(ctx context.Context, path dbus.ObjectPath, method string, args ...any) ([]any, error)
 	property(ctx context.Context, path dbus.ObjectPath, iface, name string) (any, error)
+	// signals delivers the bodies of a signal until ctx ends. The channel is
+	// closed when the bus connection breaks.
+	signals(ctx context.Context, iface, member string) (<-chan *dbus.Signal, error)
 	close() error
 }
 
@@ -60,7 +66,15 @@ type NetworkManager struct{ bus bus }
 type Tunnel struct {
 	State     TunnelState
 	Interface string // empty unless active
-	active    dbus.ObjectPath
+	ID        string // differs for every activation, empty unless active
+}
+
+// Ended says that a connection of NetworkManager went down.
+type Ended struct {
+	// ByUser is true if someone asked for it, in whatever program. Otherwise
+	// the tunnel broke, for example because the PC went to sleep.
+	ByUser bool
+	ID     string // of the tunnel, see Tunnel.ID
 }
 
 // Open connects to the system bus.
@@ -140,7 +154,7 @@ func (m *NetworkManager) Tunnel(ctx context.Context) (Tunnel, error) {
 			}
 			return Tunnel{}, unavailable(err)
 		}
-		t := Tunnel{Interface: InterfaceName, active: p}
+		t := Tunnel{Interface: InterfaceName, ID: string(p)}
 		switch state {
 		case uint32(nmActivating):
 			t.State = Connecting
@@ -214,12 +228,47 @@ func (m *NetworkManager) Disconnect(ctx context.Context) error {
 	case Disconnected:
 		return nil
 	case Connecting, Connected:
-		_, err := m.bus.call(ctx, nmPath, nmName+".DeactivateConnection", t.active)
+		_, err := m.bus.call(ctx, nmPath, nmName+".DeactivateConnection", dbus.ObjectPath(t.ID))
 		if err != nil && errorName(err) != nmName+".ConnectionNotActive" {
 			return fmt.Errorf("NetworkManager konnte den Tunnel nicht trennen (%s)", errorName(err))
 		}
 	}
 	return m.waitDisconnected(ctx)
+}
+
+// Ends reports every connection that goes down, once and with the first reason
+// given: later signals about the same connection only name the follow-up.
+func (m *NetworkManager) Ends(ctx context.Context) (<-chan Ended, error) {
+	in, err := m.bus.signals(ctx, activeIf, "StateChanged")
+	if err != nil {
+		return nil, unavailable(err)
+	}
+	out := make(chan Ended)
+	go func() {
+		defer close(out)
+		ending := map[dbus.ObjectPath]bool{}
+		for s := range in {
+			var state, reason uint32
+			if dbus.Store(s.Body, &state, &reason) != nil || (state != nmDeactivating && state != nmDeactivated) {
+				continue
+			}
+			known := ending[s.Path]
+			if state == nmDeactivated {
+				delete(ending, s.Path)
+			} else {
+				ending[s.Path] = true
+			}
+			if known {
+				continue
+			}
+			select {
+			case out <- Ended{ByUser: reason == nmReasonUser, ID: string(s.Path)}:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return out, nil
 }
 
 func (m *NetworkManager) waitDisconnected(ctx context.Context) error {
@@ -383,6 +432,17 @@ func (b systemBus) property(ctx context.Context, path dbus.ObjectPath, iface, na
 	err := b.conn.Object(nmName, path).
 		CallWithContext(ctx, "org.freedesktop.DBus.Properties.Get", 0, iface, name).Store(&v)
 	return v.Value(), err
+}
+
+func (b systemBus) signals(ctx context.Context, iface, member string) (<-chan *dbus.Signal, error) {
+	err := b.conn.AddMatchSignalContext(ctx, dbus.WithMatchSender(nmName),
+		dbus.WithMatchInterface(iface), dbus.WithMatchMember(member))
+	if err != nil {
+		return nil, err
+	}
+	ch := make(chan *dbus.Signal, 32)
+	b.conn.Signal(ch)
+	return ch, nil
 }
 
 func (b systemBus) close() error { return b.conn.Close() }

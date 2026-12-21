@@ -337,3 +337,20 @@ Rahmen und Balken zeichnet eigener Code.
   steht im Ruhezustand, eine alte Antwort sähe danach frisch aus.
 - Wechselt der Tunnel oder führt die Route an ihm vorbei, zählen frühere und noch laufende Antworten nicht mehr.
 - Die Zähler kommen aus `/sys/class/net`, der Verlauf bleibt nur im Speicher.
+
+## Linux-Client: Leiste und Meldungen (21.12.2026)
+
+`threadgate watch` schreibt bei jeder Änderung eine JSON-Zeile mit `state` und, wenn eine Meldung angebracht ist,
+`event`. Die Quickshell-Leiste startet es, zeigt den Zustand und die Meldungen. Ein eigener Dienst entfällt.
+`desktop/` enthält die Komponente und den Patch für die Konfiguration.
+
+- Prüfung und Regeln für „Gesichert“ teilt sich `watch` mit dem Dashboard (`monitor.go`).
+- Meldungen wie am Mac (D-42): Unterbrechung nach acht Sekunden ohne bestätigte Verbindung, danach die Entwarnung.
+  Dazu kommt „Tunnel weggefallen“, denn dann läuft der Verkehr ohne VPN weiter. Nur für Verbindungen, die einmal
+  bestätigt waren.
+- Ob jemand selbst getrennt hat, sagt der Grund im Signal `StateChanged` von NetworkManager. Es zählt der erste
+  Grund, spätere Signale nennen nur die Folge. Mit dem Signal gilt der Tunnel sofort als beendet, sonst würde die
+  letzte Antwort die Warnung nach dem eigenen Trennen wieder scharf schalten.
+- Alle 30 Sekunden wiederholt `watch` den Zustand. Ist die Leiste weg, scheitert das Schreiben und `watch` endet.
+  Endet umgekehrt `watch`, zeigt die Leiste nicht weiter „gesichert“.
+- Die Zeilen enthalten weder Adressen noch Schlüssel.

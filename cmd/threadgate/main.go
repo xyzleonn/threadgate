@@ -31,6 +31,7 @@ Verwendung:
   threadgate down                        Trennen
   threadgate toggle                      Verbinden oder trennen
   threadgate status                      Zustand anzeigen (Exit-Code 0 nur, wenn gesichert, sonst 3)
+  threadgate watch                       Zustand laufend als JSON ausgeben (für die Leiste)
   threadgate version                     Version anzeigen
 `
 
@@ -95,6 +96,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	defer func() { _ = nm.Close() }()
 	if dashboard {
 		return runDashboard(ctx, nm, vpnclient.NewProber())
+	}
+	if args[0] == "watch" {
+		if len(args) > 1 {
+			return errors.New("\"watch\" erwartet keine Argumente")
+		}
+		return watch(ctx, newMonitor(ctx, nm, vpnclient.NewProber()), nm, out)
 	}
 	u, err := user.Current()
 	if err != nil {

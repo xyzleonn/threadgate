@@ -3,6 +3,7 @@ package vpnclient
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -24,6 +25,7 @@ type fakeNM struct {
 	vanished bool   // an unrelated connection disappears while we read
 	reject   error
 	calls    []string
+	sent     chan *dbus.Signal
 }
 
 const (
@@ -33,6 +35,16 @@ const (
 )
 
 func (f *fakeNM) close() error { return nil }
+
+func (f *fakeNM) signals(_ context.Context, iface, member string) (<-chan *dbus.Signal, error) {
+	if f.reject != nil {
+		return nil, f.reject
+	}
+	if iface != activeIf || member != "StateChanged" {
+		return nil, errors.New("unexpected signal " + iface + "." + member)
+	}
+	return f.sent, nil
+}
 
 func (f *fakeNM) call(ctx context.Context, path dbus.ObjectPath, method string, args ...any) ([]any, error) {
 	if ctx.Err() != nil {
@@ -240,5 +252,40 @@ func TestProfileIsPrivateManualAndOwnsDNS(t *testing.T) {
 	}
 	if got := s["ipv4"]["dns-data"].Value().([]string); len(got) != 1 || got[0] != "10.66.0.1" {
 		t.Errorf("dns = %v", got)
+	}
+}
+
+// The sequences were recorded from NetworkManager with a dummy interface.
+func TestEndsNamesTheFirstReasonOnce(t *testing.T) {
+	f := &fakeNM{sent: make(chan *dbus.Signal, 20)}
+	send := func(path dbus.ObjectPath, body ...any) { f.sent <- &dbus.Signal{Path: path, Body: body} }
+	for _, s := range [][2]uint32{{1, 0}, {2, 0}, {3, 2}, {4, 2}} { // the user disconnects
+		send(fakeActive, s[0], s[1])
+	}
+	send(fakeActive, "nonsense")
+	for _, s := range [][2]uint32{{2, 0}, {3, 0}, {4, 3}} { // the device goes away
+		send(fakeOther, s[0], s[1])
+	}
+	send(fakeActive, uint32(4), uint32(3)) // ends without a transition
+	close(f.sent)
+
+	ends, err := (&NetworkManager{bus: f}).Ends(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []Ended
+	for e := range ends {
+		got = append(got, e)
+	}
+	want := []Ended{{ByUser: true, ID: string(fakeActive)}, {ID: string(fakeOther)}, {ID: string(fakeActive)}}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestEndsReportsAMissingBus(t *testing.T) {
+	m := &NetworkManager{bus: &fakeNM{reject: errors.New("no bus")}}
+	if _, err := m.Ends(t.Context()); err == nil {
+		t.Error("no error")
 	}
 }

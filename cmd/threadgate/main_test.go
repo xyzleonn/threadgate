@@ -19,6 +19,7 @@ type fakeVPN struct {
 	state    vpnclient.TunnelState
 	imported *vpnclient.Config
 	replaced bool
+	id       string
 }
 
 func (f *fakeVPN) Import(_ context.Context, c vpnclient.Config, _ string, replace bool) error {
@@ -26,7 +27,7 @@ func (f *fakeVPN) Import(_ context.Context, c vpnclient.Config, _ string, replac
 	return nil
 }
 func (f *fakeVPN) Tunnel(context.Context) (vpnclient.Tunnel, error) {
-	return vpnclient.Tunnel{State: f.state, Interface: "threadgate"}, nil
+	return vpnclient.Tunnel{State: f.state, Interface: "threadgate", ID: f.id}, nil
 }
 func (f *fakeVPN) Connect(context.Context) error {
 	if f.state == vpnclient.Missing {
