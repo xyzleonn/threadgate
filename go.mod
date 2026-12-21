@@ -3,6 +3,7 @@ module schleuse
 go 1.27
 
 require (
+	github.com/godbus/dbus/v5 v5.2.4
 	github.com/makiuchi-d/gozxing v0.1.1
 	golang.org/x/crypto v0.62.0
 	golang.org/x/term v0.49.0

@@ -301,3 +301,23 @@ Ein Durchlauf dauert 1,5 Sekunden. Der Abstand zum zweiten Schimmer bleibt gleic
 CI führt `make check` auf Linux und `swift test --package-path widget` auf macOS aus. Der lokale Schnellcheck bleibt für gezielte Entwicklungsprüfungen verfügbar. Runner installieren die bereits lokal verwendete golangci-lint-Version 2.16.0. Gitleaks 8.30.1 prüft neue Git-Änderungen in CI und lokal vor Commits, damit versehentlich enthaltene Geheimnisse vor der Veröffentlichung erkannt werden. Die lokale Prüfung gibt nur den Status aus; CI deaktiviert Kommentare, Berichte und Uploads mit Fundstellen.
 
 Der macOS-Job nutzt den Xcode-27-Runner (arm64), nachdem der macOS-26-Runner in der Warteschlange abgebrochen wurde. Der Swift-Pakettest und das Mindestziel macOS 26 bleiben gleich.
+
+## Linux-Client: Verbindungskern (21.12.2026)
+
+`threadgate` ist ein Go-Programm nur für den CachyOS-PC mit den Befehlen `import`, `up`, `down`, `toggle` und
+`status`. Das Terminal-Dashboard folgt. Server und API bleiben unverändert.
+
+Den Tunnel baut NetworkManager auf, angesprochen über D-Bus: kein root, keine Shell-Befehle. Neue Abhängigkeit
+dafür: `github.com/godbus/dbus/v5`, reines Go und ohne weitere Pakete. Das D-Bus-Protokoll selbst zu schreiben
+wäre mehr Code und fehleranfälliger. `internal/wg` bleibt der Weg zu WireGuard auf dem Server, der PC spricht
+nur mit NetworkManager.
+
+- **Schlüssel:** Der private Schlüssel liegt nur bei NetworkManager (`/etc/NetworkManager/system-connections`,
+  root, 0600). Lesen und nutzen darf das Profil nur der importierende Nutzer und root. Fehler nennen die Zeile
+  der Datei, nie ihren Inhalt. Meldungen von NetworkManager zum Import werden nicht weitergegeben.
+- **Import:** Unbekannte Einträge wie `PostUp` oder ein zweiter Peer brechen ab, statt still zu entfallen.
+- **Profil:** feste UUID, kein automatisches Verbinden. DNS-Priorität −50 und Suchdomain `~`, damit
+  `systemd-resolved` nicht zusätzlich den Router fragt (T13). Am echten Tunnel noch zu prüfen.
+- **„Gesichert“** wie am Mac: Der Tunnel ist aktiv, die Route zum Panel führt hindurch und `/api/health` hat
+  gerade geantwortet. NetworkManager allein meldet WireGuard auch ohne Handshake als aktiv.
+- Antwortet der Server nach `up` nicht, bleibt der Tunnel stehen. Trennen würde den Verkehr am VPN vorbeileiten.
