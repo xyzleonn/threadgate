@@ -14,6 +14,8 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/term"
+
 	"schleuse/internal/vpnclient"
 )
 
@@ -23,6 +25,7 @@ var version = "dev"
 const usage = `Threadgate – VPN auf diesem PC
 
 Verwendung:
+  threadgate                             Dashboard öffnen
   threadgate import [-replace] <datei>   WireGuard-Datei aus dem Panel übernehmen
   threadgate up                          Verbinden und prüfen, ob der Server antwortet
   threadgate down                        Trennen
@@ -76,27 +79,33 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, out io.Writer) error {
-	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
+	dashboard := len(args) == 0 && term.IsTerminal(int(os.Stdout.Fd())) && term.IsTerminal(int(os.Stdin.Fd()))
+	if (len(args) == 0 && !dashboard) || (len(args) > 0 && isHelp(args[0])) {
 		_, err := fmt.Fprint(out, usage)
 		return err
 	}
-	if args[0] == "version" {
+	if !dashboard && args[0] == "version" {
 		_, err := fmt.Fprintln(out, version)
 		return err
-	}
-	u, err := user.Current()
-	if err != nil {
-		return errors.New("benutzername ist nicht lesbar")
 	}
 	nm, err := vpnclient.Open(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = nm.Close() }()
+	if dashboard {
+		return runDashboard(ctx, nm, vpnclient.NewProber())
+	}
+	u, err := user.Current()
+	if err != nil {
+		return errors.New("benutzername ist nicht lesbar")
+	}
 	a := app{vpn: nm, probe: vpnclient.NewProber(), user: u.Username, out: out,
 		firstReply: vpnclient.FirstReplyWithin, retry: 500 * time.Millisecond}
 	return a.command(ctx, args[0], args[1:])
 }
+
+func isHelp(arg string) bool { return arg == "help" || arg == "-h" || arg == "--help" }
 
 func (a app) command(ctx context.Context, name string, args []string) error {
 	if name == "import" {

@@ -46,6 +46,8 @@ type Observation struct {
 	// BadRoute means that traffic to the server bypasses the tunnel. An
 	// answer proves nothing then.
 	BadRoute bool
+	// Unhealthy means that the server answered, but reported a problem.
+	Unhealthy bool
 }
 
 // Phase derives the phase from an observation.
@@ -59,7 +61,7 @@ func (o Observation) Phase() Phase {
 		return PhaseDisconnecting
 	case Connected:
 		switch {
-		case o.BadRoute:
+		case o.BadRoute || o.Unhealthy:
 			return PhaseUnreachable
 		case o.Replied && o.ReplyAge >= 0 && o.ReplyAge <= ReplyValidFor:
 			return PhaseSecured

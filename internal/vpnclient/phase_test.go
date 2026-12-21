@@ -21,6 +21,7 @@ func TestConnectedIsOnlySafeWithARecentReply(t *testing.T) {
 		{"no reply", Observation{State: Connected, UpFor: 20 * s}, PhaseUnreachable},
 		{"bypass", Observation{State: Connected, BadRoute: true}, PhaseUnreachable},
 		{"bypass with reply", Observation{State: Connected, Replied: true, ReplyAge: s, BadRoute: true}, PhaseUnreachable},
+		{"unhealthy", Observation{State: Connected, Replied: true, Unhealthy: true}, PhaseUnreachable},
 		{"disconnected", Observation{State: Disconnected, Replied: true}, PhaseDisconnected},
 		{"connecting", Observation{State: Connecting, Replied: true}, PhaseConnecting},
 		{"disconnecting", Observation{State: Disconnecting, Replied: true}, PhaseDisconnecting},

@@ -322,3 +322,18 @@ nur mit NetworkManager.
 - **„Gesichert“** wie am Mac: Der Tunnel ist aktiv, die Route zum Panel führt hindurch und `/api/health` hat
   gerade geantwortet. NetworkManager allein meldet WireGuard auch ohne Handshake als aktiv.
 - Antwortet der Server nach `up` nicht, bleibt der Tunnel stehen. Trennen würde den Verkehr am VPN vorbeileiten.
+
+## Linux-Client: Terminal-Dashboard (21.12.2026)
+
+`threadgate` ohne Argumente öffnet das Dashboard: Zustand, Antwortzeit, VPN-Adresse, Verlauf von Download und
+Upload und die letzten Ereignisse. `c` verbindet oder trennt, `q` schließt, das VPN bleibt dabei, wie es ist.
+Farben und Aufbau wie bei `gatewatch`.
+
+Neue Abhängigkeiten: `charm.land/bubbletea/v2` für Tastatur, Größenänderungen und das Wiederherstellen des Terminals und
+`charm.land/lipgloss/v2` für Farben. Beide sind reines Go und stecken nur in `cmd/threadgate`, nicht im Server.
+Rahmen und Balken zeichnet eigener Code.
+
+- „Gesichert“ gilt höchstens 12 Sekunden nach der letzten Antwort, gemessen mit der Wanduhr. Die monotone Uhr
+  steht im Ruhezustand, eine alte Antwort sähe danach frisch aus.
+- Wechselt der Tunnel oder führt die Route an ihm vorbei, zählen frühere und noch laufende Antworten nicht mehr.
+- Die Zähler kommen aus `/sys/class/net`, der Verlauf bleibt nur im Speicher.

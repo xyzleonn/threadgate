@@ -14,6 +14,9 @@ import (
 // PanelAddr is the server inside the tunnel.
 const PanelAddr = "10.66.0.1:8787"
 
+// ErrUnhealthy means that the server answered, but is not in order.
+var ErrUnhealthy = errors.New("server meldet ein Problem")
+
 const probeTimeout = 3 * time.Second
 
 // Prober checks whether the server answers through the tunnel.
@@ -81,7 +84,7 @@ func (p *Prober) Probe(ctx context.Context) (time.Duration, error) {
 	if resp.StatusCode != http.StatusOK ||
 		json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&h) != nil ||
 		h.Status != "ok" || h.WireGuard != "up" {
-		return 0, errors.New("server meldet ein Problem")
+		return 0, ErrUnhealthy
 	}
 	return time.Since(start), nil
 }
