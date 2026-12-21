@@ -32,6 +32,7 @@ Verwendung:
   threadgate toggle                      Verbinden oder trennen
   threadgate status                      Zustand anzeigen (Exit-Code 0 nur, wenn gesichert, sonst 3)
   threadgate killswitch on|off|status    Verkehr außerhalb des Tunnels sperren
+  threadgate leakcheck                   DNS, IPv4, IPv6 und Blocker prüfen (Exit-Code 0 nur ohne Leak, sonst 3)
   threadgate watch                       Zustand laufend als JSON ausgeben (für die Leiste)
   threadgate version                     Version anzeigen
 `
@@ -59,6 +60,7 @@ type app struct {
 	vpn        tunnel
 	probe      prober
 	killSwitch killSwitch
+	leaks      leakChecker
 	user       string
 	out        io.Writer
 	firstReply time.Duration
@@ -97,7 +99,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	}
 	defer func() { _ = nm.Close() }()
 	if dashboard {
-		return runDashboard(ctx, nm, vpnclient.NewProber(), nm.KillSwitch())
+		return runDashboard(ctx, nm, vpnclient.NewProber(), nm.KillSwitch(), nm.LeakChecker())
 	}
 	if args[0] == "watch" {
 		if len(args) > 1 {
@@ -109,7 +111,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return errors.New("benutzername ist nicht lesbar")
 	}
-	a := app{vpn: nm, probe: vpnclient.NewProber(), killSwitch: nm.KillSwitch(), user: u.Username, out: out,
+	a := app{vpn: nm, probe: vpnclient.NewProber(), killSwitch: nm.KillSwitch(), leaks: nm.LeakChecker(), user: u.Username, out: out,
 		firstReply: vpnclient.FirstReplyWithin, retry: 500 * time.Millisecond}
 	return a.command(ctx, args[0], args[1:])
 }
@@ -142,6 +144,8 @@ func (a app) command(ctx context.Context, name string, args []string) error {
 		return a.up(ctx)
 	case "status":
 		return a.status(ctx)
+	case "leakcheck":
+		return a.leakCheck(ctx)
 	}
 	return fmt.Errorf("unbekannter Befehl %q, Hilfe: threadgate help", name)
 }

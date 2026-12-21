@@ -86,6 +86,15 @@ func Open(ctx context.Context) (*NetworkManager, error) {
 	return &NetworkManager{bus: systemBus{conn, nmName}}, nil
 }
 
+// service returns the same bus connection, but to talk to another service.
+func (m *NetworkManager) service(name string) bus {
+	if b, ok := m.bus.(systemBus); ok {
+		b.name = name
+		return b
+	}
+	return m.bus
+}
+
 // Close releases the bus connection. The tunnel stays as it is.
 func (m *NetworkManager) Close() error { return m.bus.close() }
 

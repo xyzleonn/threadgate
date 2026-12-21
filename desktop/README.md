@@ -19,6 +19,12 @@ patch -b -p1 -d ~/.config < desktop/rice.patch
 `patch -b` hebt die alten Dateien als `.orig` auf. Ein Update des Rice überschreibt die Änderungen, danach die Schritte wiederholen.
 Rückgängig: `patch -R -p1 -d ~/.config < desktop/rice.patch`, `Vpn.qml` löschen, Shell neu starten.
 
+## Leak-Check
+
+`l` im Dashboard oder `threadgate leakcheck` prüft, ob DNS, IPv4 und IPv6 durch den Tunnel gehen und ob der Tracker-Blocker antwortet. Kein fremder Dienst wird gefragt.
+
+Nicht geprüft wird, ob ein Browser eigenes „sicheres DNS“ (DNS über HTTPS) nutzt. Das läuft auch durch den Tunnel, umgeht aber den Tracker-Blocker.
+
 ## Kill Switch
 
 Sperrt alles, was nicht durch den Tunnel läuft, auch wenn der Tunnel wegfällt. Erlaubt bleiben der VPN-Server und das Heimnetz außer DNS. Container unterliegen denselben Regeln. `ufw` bleibt unverändert.

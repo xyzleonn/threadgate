@@ -46,7 +46,7 @@ localhost ──> Panel (SSH-Tunnel für den ersten Zugriff)
 | T10 | Schleuse löscht das Notfall-Gerät | `wgctrl` nie mit `ReplacePeers`; Abgleich fasst nur Peers aus der DB an; Hosts `.2–.9` sind reserviert | 0 ✓, 2 ✓ |
 | T11 | Aussperren durch Firewall-Änderung | Änderungen mit automatischem Rollback (`nft` + Timer), Hinweis auf die Hoster-Konsole | 1 |
 | T12 | SSH-Brute-Force | nur Key-Login, Passwort-Login erst nach bestätigtem Key-Login abschalten | 1 |
-| T13 | DNS-Leak | Unbound nur auf `10.66.0.1`; Client-Config setzt `DNS = 10.66.0.1`; Leak-Test auf echten Geräten | 1 |
+| T13 | DNS-Leak | Unbound nur auf `10.66.0.1`; Client-Config setzt `DNS = 10.66.0.1`; Leak-Test auf echten Geräten und im Linux-Client (`threadgate leakcheck`) | 1 |
 | T14 | IPv6-Leak | Modus „Alles“ routet `::/0` durch den Tunnel, auch wenn der Server kein IPv6 hätte | 1 |
 | T18 | Tunnel auf dem Linux-PC fällt weg, Verkehr läuft offen weiter | freiwilliger Kill Switch mit eigener nftables-Tabelle; sperrt auch bestehende Verbindungen, DNS zum Router und Container | ✓ Skripttest |
 | T15 | Backup gerät in falsche Hände | Hinweis in der UI; Datei mit restriktivem Namen, keine Server-Kopie im Web-Root | 2 ✓ |
