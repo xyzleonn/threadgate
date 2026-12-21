@@ -21,14 +21,16 @@ type bench struct {
 	t     *testing.T
 	vpn   *fakeVPN
 	probe *fakeProbe
+	ks    *fakeSwitch
 	clock time.Time
 	bytes vpnclient.Counters
 }
 
 func newBench(t *testing.T, state vpnclient.TunnelState) *bench {
 	b := &bench{t: t, vpn: &fakeVPN{state: state}, probe: &fakeProbe{},
+		ks:    &fakeSwitch{state: vpnclient.KillSwitchMissing},
 		clock: time.Date(2026, 12, 21, 22, 0, 0, 0, time.UTC)}
-	b.dashboard = newDashboard(t.Context(), b.vpn, b.probe)
+	b.dashboard = newDashboard(t.Context(), b.vpn, b.probe, b.ks)
 	b.now = func() time.Time { return b.clock }
 	b.counters = func(string) (vpnclient.Counters, error) { return b.bytes, nil }
 	b.Update(tea.WindowSizeMsg{Width: 92, Height: 28})

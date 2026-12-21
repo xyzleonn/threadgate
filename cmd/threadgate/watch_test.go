@@ -27,6 +27,7 @@ type shared struct {
 	mu    sync.Mutex
 	vpn   *fakeVPN
 	probe *fakeProbe
+	ks    *fakeSwitch
 	out   bytes.Buffer
 }
 
@@ -48,6 +49,12 @@ func (s *shared) Probe(ctx context.Context) (time.Duration, error) {
 	defer s.mu.Unlock()
 	return s.probe.Probe(ctx)
 }
+func (s *shared) State(ctx context.Context) (vpnclient.KillSwitchState, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ks.State(ctx)
+}
+func (s *shared) Set(context.Context, bool) error { return nil }
 func (s *shared) Write(p []byte) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -67,9 +74,11 @@ func watching(t *testing.T, state vpnclient.TunnelState, run func(*watchBench)) 
 	synctest.Test(t, func(t *testing.T) {
 		ctx, stop := context.WithCancel(t.Context())
 		defer stop()
-		b := &watchBench{shared: &shared{vpn: &fakeVPN{state: state, id: "1"}, probe: &fakeProbe{}},
+		b := &watchBench{shared: &shared{vpn: &fakeVPN{state: state, id: "1"}, probe: &fakeProbe{}, ks: &fakeSwitch{state: vpnclient.KillSwitchMissing}},
 			t: t, ends: make(chan vpnclient.Ended), done: make(chan error, 1)}
-		go func() { b.done <- watch(ctx, newMonitor(ctx, b.shared, b.shared), fakeEnds{ch: b.ends}, b.shared) }()
+		go func() {
+			b.done <- watch(ctx, newMonitor(ctx, b.shared, b.shared, b.shared), fakeEnds{ch: b.ends}, b.shared)
+		}()
 		synctest.Wait()
 		b.mu.Lock()
 		defer b.mu.Unlock()
@@ -206,9 +215,27 @@ func TestWatchStopsOnRequest(t *testing.T) {
 		ctx, stop := context.WithCancel(t.Context())
 		time.AfterFunc(5*time.Second, stop)
 		vpn := &fakeVPN{state: vpnclient.Disconnected}
-		if err := watch(ctx, newMonitor(ctx, vpn, &fakeProbe{}), fakeEnds{}, &bytes.Buffer{}); err != nil {
+		if err := watch(ctx, newMonitor(ctx, vpn, &fakeProbe{}, &fakeSwitch{}), fakeEnds{}, &bytes.Buffer{}); err != nil {
 			t.Error(err)
 		}
+	})
+}
+
+func TestWatchReportsTheKillSwitch(t *testing.T) {
+	watching(t, vpnclient.Connected, func(b *watchBench) {
+		b.wait(time.Second)
+		b.out.Reset()
+		b.ks.state = vpnclient.KillSwitchOn
+		b.wait(2 * time.Second)
+		b.want(`{"state":"secured","killSwitch":true}`)
+		b.end(false)
+		b.want(`{"state":"disconnected","killSwitch":true,"event":"dropped"}`)
+		b.ks.state = vpnclient.KillSwitchUnknown // must not look like "off"
+		b.wait(2 * time.Second)
+		b.want()
+		b.ks.state = vpnclient.KillSwitchOff
+		b.wait(2 * time.Second)
+		b.want(`{"state":"disconnected"}`)
 	})
 }
 
@@ -226,11 +253,11 @@ func TestWatchEndsWithItsSurroundings(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		vpn := &fakeVPN{state: vpnclient.Disconnected}
 		source := fakeEnds{ch: make(chan vpnclient.Ended)}
-		if watch(t.Context(), newMonitor(t.Context(), vpn, &fakeProbe{}), source, closedPipe{}) == nil {
+		if watch(t.Context(), newMonitor(t.Context(), vpn, &fakeProbe{}, &fakeSwitch{}), source, closedPipe{}) == nil {
 			t.Error("kept running without a reader")
 		}
 		source.err = errors.New("no bus")
-		if watch(t.Context(), newMonitor(t.Context(), vpn, &fakeProbe{}), source, &bytes.Buffer{}) == nil {
+		if watch(t.Context(), newMonitor(t.Context(), vpn, &fakeProbe{}, &fakeSwitch{}), source, &bytes.Buffer{}) == nil {
 			t.Error("started without signals")
 		}
 	})

@@ -83,7 +83,7 @@ func Open(ctx context.Context) (*NetworkManager, error) {
 	if err != nil {
 		return nil, fmt.Errorf("system-D-Bus nicht erreichbar: %w", err)
 	}
-	return &NetworkManager{bus: systemBus{conn}}, nil
+	return &NetworkManager{bus: systemBus{conn, nmName}}, nil
 }
 
 // Close releases the bus connection. The tunnel stays as it is.
@@ -420,22 +420,25 @@ func sleep(ctx context.Context, d time.Duration) error {
 	}
 }
 
-type systemBus struct{ conn *dbus.Conn }
+type systemBus struct {
+	conn *dbus.Conn
+	name string // of the service behind the bus
+}
 
 func (b systemBus) call(ctx context.Context, path dbus.ObjectPath, method string, args ...any) ([]any, error) {
-	c := b.conn.Object(nmName, path).CallWithContext(ctx, method, 0, args...)
+	c := b.conn.Object(b.name, path).CallWithContext(ctx, method, 0, args...)
 	return c.Body, c.Err
 }
 
 func (b systemBus) property(ctx context.Context, path dbus.ObjectPath, iface, name string) (any, error) {
 	var v dbus.Variant
-	err := b.conn.Object(nmName, path).
+	err := b.conn.Object(b.name, path).
 		CallWithContext(ctx, "org.freedesktop.DBus.Properties.Get", 0, iface, name).Store(&v)
 	return v.Value(), err
 }
 
 func (b systemBus) signals(ctx context.Context, iface, member string) (<-chan *dbus.Signal, error) {
-	err := b.conn.AddMatchSignalContext(ctx, dbus.WithMatchSender(nmName),
+	err := b.conn.AddMatchSignalContext(ctx, dbus.WithMatchSender(b.name),
 		dbus.WithMatchInterface(iface), dbus.WithMatchMember(member))
 	if err != nil {
 		return nil, err

@@ -58,10 +58,50 @@ func (p *fakeProbe) Probe(context.Context) (time.Duration, error) {
 	return 40 * time.Millisecond, nil
 }
 
+type fakeSwitch struct {
+	state  vpnclient.KillSwitchState // zero value: unknown
+	err    error
+	cuts   *fakeProbe // switching on blocks the server too, as with a wrong address
+	sets   []bool
+	during func() // runs while it switches
+}
+
+func (k *fakeSwitch) State(context.Context) (vpnclient.KillSwitchState, error) {
+	if k.state == vpnclient.KillSwitchUnknown {
+		return k.state, errors.New("unklar")
+	}
+	return k.state, nil
+}
+func (k *fakeSwitch) Set(ctx context.Context, on bool) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if k.err != nil {
+		return k.err
+	}
+	if k.during != nil {
+		k.during()
+	}
+	k.sets = append(k.sets, on)
+	k.state = vpnclient.KillSwitchOff
+	if on {
+		k.state = vpnclient.KillSwitchOn
+		if k.cuts != nil {
+			k.cuts.fails = -1
+		}
+	}
+	return nil
+}
+
 func exec(t *testing.T, vpn *fakeVPN, probe *fakeProbe, args ...string) (string, error) {
 	t.Helper()
+	return execWith(t, vpn, probe, &fakeSwitch{state: vpnclient.KillSwitchMissing}, args...)
+}
+
+func execWith(t *testing.T, vpn *fakeVPN, probe *fakeProbe, ks *fakeSwitch, args ...string) (string, error) {
+	t.Helper()
 	var out bytes.Buffer
-	a := app{vpn: vpn, probe: probe, user: "leon", out: &out, firstReply: 30 * time.Millisecond, retry: time.Millisecond}
+	a := app{vpn: vpn, probe: probe, killSwitch: ks, user: "leon", out: &out, firstReply: 30 * time.Millisecond, retry: time.Millisecond}
 	err := a.command(t.Context(), args[0], args[1:])
 	return out.String(), err
 }

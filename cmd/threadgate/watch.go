@@ -22,15 +22,16 @@ const (
 
 // update is one line for the desktop bar. The bar chooses the words.
 type update struct {
-	State string `json:"state"`
-	Event string `json:"event,omitempty"`
+	State      string `json:"state"`
+	KillSwitch bool   `json:"killSwitch,omitempty"`
+	Event      string `json:"event,omitempty"`
 }
 
 // The events that deserve a notification.
 const (
 	eventInterrupted = "interrupted" // tunnel is up, server silent: nothing gets through
 	eventRecovered   = "recovered"   // the server answers again
-	eventDropped     = "dropped"     // tunnel is gone: traffic runs without the VPN
+	eventDropped     = "dropped"     // tunnel is gone: traffic runs without the VPN, or not at all with the kill switch
 )
 
 type endSource interface {
@@ -100,7 +101,7 @@ func watch(ctx context.Context, m *monitor, source endSource, out io.Writer) err
 type watcher struct {
 	*monitor
 	out    *json.Encoder
-	last   string
+	last   update // without its event
 	alerts alerts
 	event  string
 	// followed is the last tunnel seen. Its end may be signaled after a poll
@@ -141,11 +142,12 @@ func (w *watcher) report(repeat bool) error {
 		gone := w.pollErr == nil && w.tunnel.State != vpnclient.Connected
 		w.event = w.alerts.update(state == "secured", gone, w.now())
 	}
-	if state == w.last && w.event == "" && !repeat {
+	u := update{State: state, KillSwitch: w.killSwitch == vpnclient.KillSwitchOn}
+	if u == w.last && w.event == "" && !repeat {
 		return nil
 	}
-	u := update{state, w.event}
-	w.last, w.event = state, ""
+	w.last = u
+	u.Event, w.event = w.event, ""
 	return w.out.Encode(u)
 }
 

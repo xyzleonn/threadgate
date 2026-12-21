@@ -21,6 +21,7 @@ type monitor struct {
 	ctx        context.Context
 	vpn        tunnel
 	probe      prober
+	ks         killSwitch
 	probeEvery time.Duration
 	counters   func(iface string) (vpnclient.Counters, error)
 	now        func() time.Time
@@ -44,6 +45,9 @@ type monitor struct {
 
 	total   vpnclient.Counters
 	totalAt time.Time // zero: no reading of this tunnel yet
+
+	// killSwitch is the last known state: a failed reading does not mean off.
+	killSwitch vpnclient.KillSwitchState
 }
 
 type pollMsg struct {
@@ -52,6 +56,8 @@ type pollMsg struct {
 	routeOK  bool
 	counters *vpnclient.Counters
 	err      error
+
+	killSwitch vpnclient.KillSwitchState
 }
 
 type replyMsg struct {
@@ -60,8 +66,8 @@ type replyMsg struct {
 	err        error
 }
 
-func newMonitor(ctx context.Context, vpn tunnel, probe prober) *monitor {
-	return &monitor{ctx: ctx, vpn: vpn, probe: probe, probeEvery: probeEvery,
+func newMonitor(ctx context.Context, vpn tunnel, probe prober, ks killSwitch) *monitor {
+	return &monitor{ctx: ctx, vpn: vpn, probe: probe, ks: ks, probeEvery: probeEvery,
 		counters: vpnclient.ReadCounters, now: wallClock}
 }
 
@@ -73,11 +79,12 @@ func wallClock() time.Time { return time.Now().Round(0) }
 func (m *monitor) poll() pollMsg {
 	ctx, cancel := context.WithTimeout(m.ctx, pollTimeout)
 	defer cancel()
+	ks, _ := m.ks.State(ctx)
 	t, err := m.vpn.Tunnel(ctx)
 	if err != nil {
-		return pollMsg{err: timeoutError(err)}
+		return pollMsg{err: timeoutError(err), killSwitch: ks}
 	}
-	msg := pollMsg{tunnel: t}
+	msg := pollMsg{tunnel: t, killSwitch: ks}
 	if t.State == vpnclient.Connected {
 		msg.addr, msg.routeOK = m.probe.LocalAddr(ctx, t.Interface)
 		if c, err := m.counters(t.Interface); err == nil {
@@ -99,6 +106,9 @@ func (m *monitor) apply(msg pollMsg) vpnclient.Rates {
 	}
 	m.loaded, m.pollErr, m.tunnel = true, msg.err, msg.tunnel
 	m.addr, m.routeOK = msg.addr, msg.routeOK
+	if msg.killSwitch != vpnclient.KillSwitchUnknown {
+		m.killSwitch = msg.killSwitch
+	}
 	if !msg.routeOK {
 		// Answers from before or on their way may have bypassed the tunnel.
 		m.generation++

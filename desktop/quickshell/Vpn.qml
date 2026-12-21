@@ -12,12 +12,14 @@ Singleton {
     // missing, disconnected, connecting, checking, secured, unreachable,
     // disconnecting, error, or empty while nothing is known
     property string state: ""
+    // the kill switch blocks everything outside the tunnel
+    property bool killSwitch: false
     readonly property bool available: state !== "" && state !== "missing"
     readonly property bool secured: state === "secured"
     readonly property bool problem: state === "unreachable" || state === "error"
     readonly property bool off: state === "disconnected"
-    readonly property string icon: secured ? "󰕥" : problem ? "󰻌" : off ? "󰦞" : "󰒙"
-    readonly property color color: secured ? Theme.primary : problem ? Theme.error : off ? Theme.muted : Theme.tertiary
+    readonly property string icon: secured ? "󰕥" : off && killSwitch ? "󰦝" : problem ? "󰻌" : off ? "󰦞" : "󰒙"
+    readonly property color color: secured ? Theme.primary : problem || (off && killSwitch) ? Theme.error : off ? Theme.muted : Theme.tertiary
 
     function toggle() { if (!switching.running) switching.running = true; }
     function dashboard() { UI.run(["foot", "-a", "rice-tool", bin]); }
@@ -29,9 +31,12 @@ Singleton {
         let update;
         try { update = JSON.parse(line); } catch (e) { return; }
         state = update.state;
+        killSwitch = update.killSwitch ?? false;
         if (update.event === "interrupted") notify("VPN interrupted", "The server does not answer.");
         else if (update.event === "recovered") notify("VPN is back", "The server answers again.");
-        else if (update.event === "dropped") notify("VPN is off", "The tunnel went down. Your traffic now runs without the VPN.", "critical");
+        else if (update.event === "dropped") notify("VPN is off", killSwitch
+            ? "The tunnel went down. The kill switch blocks the internet. Click the shield to reconnect."
+            : "The tunnel went down. Your traffic now runs without the VPN.", "critical");
     }
 
     Process {

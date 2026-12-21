@@ -31,6 +31,7 @@ Verwendung:
   threadgate down                        Trennen
   threadgate toggle                      Verbinden oder trennen
   threadgate status                      Zustand anzeigen (Exit-Code 0 nur, wenn gesichert, sonst 3)
+  threadgate killswitch on|off|status    Verkehr außerhalb des Tunnels sperren
   threadgate watch                       Zustand laufend als JSON ausgeben (für die Leiste)
   threadgate version                     Version anzeigen
 `
@@ -57,6 +58,7 @@ type prober interface {
 type app struct {
 	vpn        tunnel
 	probe      prober
+	killSwitch killSwitch
 	user       string
 	out        io.Writer
 	firstReply time.Duration
@@ -95,19 +97,19 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	}
 	defer func() { _ = nm.Close() }()
 	if dashboard {
-		return runDashboard(ctx, nm, vpnclient.NewProber())
+		return runDashboard(ctx, nm, vpnclient.NewProber(), nm.KillSwitch())
 	}
 	if args[0] == "watch" {
 		if len(args) > 1 {
 			return errors.New("\"watch\" erwartet keine Argumente")
 		}
-		return watch(ctx, newMonitor(ctx, nm, vpnclient.NewProber()), nm, out)
+		return watch(ctx, newMonitor(ctx, nm, vpnclient.NewProber(), nm.KillSwitch()), nm, out)
 	}
 	u, err := user.Current()
 	if err != nil {
 		return errors.New("benutzername ist nicht lesbar")
 	}
-	a := app{vpn: nm, probe: vpnclient.NewProber(), user: u.Username, out: out,
+	a := app{vpn: nm, probe: vpnclient.NewProber(), killSwitch: nm.KillSwitch(), user: u.Username, out: out,
 		firstReply: vpnclient.FirstReplyWithin, retry: 500 * time.Millisecond}
 	return a.command(ctx, args[0], args[1:])
 }
@@ -117,6 +119,9 @@ func isHelp(arg string) bool { return arg == "help" || arg == "-h" || arg == "--
 func (a app) command(ctx context.Context, name string, args []string) error {
 	if name == "import" {
 		return a.importConfig(ctx, args)
+	}
+	if name == "killswitch" {
+		return a.switchKillSwitch(ctx, args)
 	}
 	if len(args) > 0 {
 		return fmt.Errorf("%q erwartet keine Argumente", name)
@@ -208,8 +213,8 @@ func (a app) up(ctx context.Context) error {
 func (a app) down(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
 	defer cancel()
-	if err := a.vpn.Disconnect(ctx); err != nil {
-		return timeoutError(err)
+	if err := disconnect(ctx, a.vpn, a.killSwitch); err != nil {
+		return err
 	}
 	a.say("Getrennt")
 	return nil
@@ -223,6 +228,13 @@ func (a app) status(ctx context.Context) error {
 		return err
 	}
 	a.report(r)
+	if s, err := a.killSwitch.State(ctx); err != nil {
+		a.say("Kill Switch: Zustand unbekannt")
+	} else if s == vpnclient.KillSwitchOn && r.phase == vpnclient.PhaseSecured {
+		a.say("Kill Switch: an")
+	} else if s == vpnclient.KillSwitchOn {
+		a.say("Kill Switch: an, Internet blockiert")
+	}
 	if r.phase != vpnclient.PhaseSecured {
 		return errNotSecured
 	}

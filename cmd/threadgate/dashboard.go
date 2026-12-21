@@ -27,7 +27,8 @@ type dashboard struct {
 
 	action string // running command, shown instead of the state
 	phase  vpnclient.Phase
-	known  bool // phase was recorded at least once
+	known  bool                      // phase was recorded at least once
+	guard  vpnclient.KillSwitchState // last recorded
 	events []event
 }
 
@@ -42,15 +43,15 @@ type (
 	actionMsg struct{ err error }
 )
 
-func newDashboard(ctx context.Context, vpn tunnel, probe prober) *dashboard {
-	return &dashboard{monitor: newMonitor(ctx, vpn, probe)}
+func newDashboard(ctx context.Context, vpn tunnel, probe prober, ks killSwitch) *dashboard {
+	return &dashboard{monitor: newMonitor(ctx, vpn, probe, ks)}
 }
 
 // runDashboard shows the dashboard until the user quits. The VPN stays as it is.
-func runDashboard(ctx context.Context, vpn tunnel, probe prober) error {
+func runDashboard(ctx context.Context, vpn tunnel, probe prober, ks killSwitch) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	_, err := tea.NewProgram(newDashboard(ctx, vpn, probe), tea.WithContext(ctx)).Run()
+	_, err := tea.NewProgram(newDashboard(ctx, vpn, probe, ks), tea.WithContext(ctx)).Run()
 	if errors.Is(err, tea.ErrInterrupted) || errors.Is(err, tea.ErrProgramKilled) && ctx.Err() != nil {
 		return nil
 	}
@@ -72,6 +73,8 @@ func (m *dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		case "c":
 			cmd = m.toggle()
+		case "k":
+			cmd = m.toggleKillSwitch()
 		}
 	case tickMsg:
 		return m, m.pollCmd
@@ -93,6 +96,7 @@ func (m *dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	m.recordPhase()
+	m.recordKillSwitch()
 	return m, cmd
 }
 
@@ -108,7 +112,8 @@ func (m *dashboard) toggle() tea.Cmd {
 	run := m.vpn.Connect
 	switch m.tunnel.State {
 	case vpnclient.Connected, vpnclient.Connecting:
-		run, m.action = m.vpn.Disconnect, "Trennt …"
+		run = func(ctx context.Context) error { return disconnect(ctx, m.vpn, m.ks) }
+		m.action = "Trennt …"
 	case vpnclient.Disconnected:
 		m.action = "Verbindet …"
 	default:
@@ -118,6 +123,39 @@ func (m *dashboard) toggle() tea.Cmd {
 		ctx, cancel := context.WithTimeout(m.ctx, commandTimeout)
 		defer cancel()
 		return actionMsg{timeoutError(run(ctx))}
+	}
+}
+
+func (m *dashboard) toggleKillSwitch() tea.Cmd {
+	if m.action != "" || !m.loaded {
+		return nil
+	}
+	switch {
+	case m.killSwitch == vpnclient.KillSwitchOn:
+		m.action = "Kill Switch geht aus …"
+		return func() tea.Msg { return actionMsg{releaseKillSwitch(m.ctx, m.ks)} }
+	case m.killSwitch == vpnclient.KillSwitchMissing:
+		m.record("Kill Switch ist nicht installiert", toneWarn)
+	case m.killSwitch == vpnclient.KillSwitchUnknown:
+		m.record("Zustand des Kill Switch unbekannt", toneBad)
+	case m.pollErr != nil || m.currentPhase() != vpnclient.PhaseSecured:
+		m.record("Kill Switch geht erst bei „Gesichert“", toneWarn)
+	default:
+		m.action = "Kill Switch geht an …"
+		return func() tea.Msg { return actionMsg{enableKillSwitch(m.ctx, m.vpn, m.probe, m.ks, killSwitchRetry)} }
+	}
+	return nil
+}
+
+func (m *dashboard) recordKillSwitch() {
+	before := m.guard
+	m.guard = m.killSwitch
+	switch {
+	case before == m.guard:
+	case m.guard == vpnclient.KillSwitchOn:
+		m.record("Kill Switch an", toneGood)
+	case before == vpnclient.KillSwitchOn:
+		m.record("Kill Switch aus", toneMuted)
 	}
 }
 

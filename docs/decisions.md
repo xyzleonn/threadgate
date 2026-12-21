@@ -354,3 +354,19 @@ Rahmen und Balken zeichnet eigener Code.
 - Alle 30 Sekunden wiederholt `watch` den Zustand. Ist die Leiste weg, scheitert das Schreiben und `watch` endet.
   Endet umgekehrt `watch`, zeigt die Leiste nicht weiter „gesichert“.
 - Die Zeilen enthalten weder Adressen noch Schlüssel.
+
+## Linux-Client: Kill Switch (21.12.2026)
+
+Ein systemd-Dienst lädt feste nftables-Regeln in eine eigene Tabelle. `threadgate` schaltet ihn über D-Bus, eine
+polkit-Regel erlaubt das genau einem Nutzer für genau diesen Dienst. Damit läuft kein eigener Code als root. Ein
+eigener root-Dienst wäre mehr privilegierter Code, Regeln in `ufw` würden sich mit den vorhandenen mischen.
+
+- **Keine Ausnahme für bestehende Verbindungen**, sie liefen sonst nach dem Wegfall des Tunnels außen weiter.
+- DNS (53, 853) und das VPN-Netz gehen nur durch den Tunnel, auch nicht zum Router. DNS über HTTPS ins Internet
+  ist wie alles andere gesperrt.
+- Eigenes Trennen schaltet ihn aus, aber erst nach dem Tunnel. Nach einem Neustart ist er aus.
+- Einschalten nur bei „Gesichert“. Antwortet der Server danach nicht, wird er zurückgenommen, auch nach Strg+C.
+- Ein nicht lesbarer Zustand gilt nie als „aus“.
+- **Grenze:** `threadgate` sieht den Dienst, nicht die Regeln selbst, denn die liest nur root. Löscht ein anderes
+  Programm mit root-Rechten alle nftables-Regeln, zeigt die Leiste ihn weiter als aktiv.
+- Die Regeln prüft `desktop/killswitch/test.sh` in eigenen Netzwerk-Namespaces.

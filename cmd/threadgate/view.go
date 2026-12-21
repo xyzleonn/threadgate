@@ -131,12 +131,24 @@ func (m *dashboard) screen() []string {
 }
 
 func (m *dashboard) help() string {
+	guard := ""
+	switch m.killSwitch {
+	case vpnclient.KillSwitchOn:
+		guard = "k Kill Switch aus · "
+	case vpnclient.KillSwitchOff:
+		guard = "k Kill Switch an · "
+	}
 	switch {
-	case m.action != "" || !m.loaded || m.pollErr != nil:
+	case m.action != "" || !m.loaded:
+	case m.pollErr != nil:
+		return guard + "q Schließen"
 	case m.tunnel.State == vpnclient.Connected || m.tunnel.State == vpnclient.Connecting:
-		return "c Trennen · q Schließen, VPN bleibt an"
+		return "c Trennen · " + guard + "q Schließen, VPN bleibt an"
 	case m.tunnel.State == vpnclient.Disconnected:
-		return "c Verbinden · q Schließen"
+		if m.killSwitch != vpnclient.KillSwitchOn {
+			guard = ""
+		}
+		return "c Verbinden · " + guard + "q Schließen"
 	}
 	return "q Schließen"
 }
@@ -155,6 +167,9 @@ func (m *dashboard) status() line {
 	text, t := phaseText(p)
 	if p == vpnclient.PhaseSecured {
 		text += " · " + milliseconds(m.latency)
+	}
+	if p == vpnclient.PhaseDisconnected && m.killSwitch == vpnclient.KillSwitchOn {
+		text, t = text+" · Internet blockiert", toneWarn
 	}
 	return line{{text, t, true}}
 }
@@ -187,6 +202,9 @@ func (m *dashboard) connectionPanel(w, h int) []string {
 	case m.tunnel.State == vpnclient.Missing:
 		rows = append(rows, line{{text: " Datei aus dem Panel übernehmen:"}},
 			line{{" threadgate import <datei>", toneAccent, false}})
+	case m.tunnel.State != vpnclient.Connected && m.killSwitch == vpnclient.KillSwitchOn:
+		rows = append(rows, line{{" Kill Switch hält das Internet gesperrt", toneWarn, false}},
+			line{{" c verbindet neu, k gibt es frei", toneMuted, false}})
 	case m.tunnel.State != vpnclient.Connected:
 		rows = append(rows, line{{" Verkehr läuft ohne VPN", toneMuted, false}})
 	default:
@@ -207,6 +225,9 @@ func (m *dashboard) connectionPanel(w, h int) []string {
 		}
 		if !m.totalAt.IsZero() {
 			add("Übertragen", "↓ "+size(float64(m.total.Down))+"  ↑ "+size(float64(m.total.Up)))
+		}
+		if m.killSwitch == vpnclient.KillSwitchOn {
+			add("Kill Switch", "an")
 		}
 	}
 	return box("Verbindung", nil, nil, rows, w, h)

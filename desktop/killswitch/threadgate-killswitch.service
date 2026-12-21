@@ -1,0 +1,17 @@
+[Unit]
+Description=Threadgate kill switch: block traffic outside the VPN
+# No [Install] section: after a reboot the kill switch is off. Without default
+# dependencies it also stays closed until the end of a shutdown.
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/nft -f /etc/threadgate/killswitch.nft
+ExecStop=/usr/bin/nft destroy table inet threadgate_killswitch
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
