@@ -116,7 +116,7 @@ func (a app) switchKillSwitch(ctx context.Context, args []string) error {
 	case vpnclient.KillSwitchOff:
 		a.say("Kill Switch: aus")
 	default:
-		a.say("Kill Switch: nicht installiert, siehe desktop/README.md")
+		a.say("Kill Switch: nicht installiert, siehe docs/linux.md")
 	}
 	return nil
 }

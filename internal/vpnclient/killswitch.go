@@ -10,7 +10,7 @@ import (
 
 const (
 	// KillSwitchUnit loads and removes the firewall rules. They are installed
-	// by desktop/killswitch/install.sh; a polkit rule lets the user switch it.
+	// by desktop/install.sh; a polkit rule lets the user switch it.
 	KillSwitchUnit = "threadgate-killswitch.service"
 
 	systemdName = "org.freedesktop.systemd1"
@@ -21,7 +21,7 @@ const (
 
 var (
 	// ErrKillSwitchMissing means that the unit is not installed.
-	ErrKillSwitchMissing = errors.New("der Kill Switch ist nicht installiert, siehe desktop/README.md")
+	ErrKillSwitchMissing = errors.New("der Kill Switch ist nicht installiert, siehe docs/linux.md")
 	errKillSwitchFailed  = errors.New("der Zustand des Kill Switch ist unklar, ein Neustart des PCs schaltet ihn aus")
 )
 

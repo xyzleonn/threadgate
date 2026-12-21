@@ -33,6 +33,7 @@ Adressen sind in den Bildern ausgeblendet.
 - alles auch nativ in der Mac-App: Verbindung, Übersicht, Geräte und Server
 - Kill Switch am Mac, Meldungen bei Unterbrechungen, Start beim Anmelden
 - VPN am Mac über die Menüleiste oder **⌃⌥V** schalten
+- Client für einen CachyOS-PC: Dashboard im Terminal, Leiste, Kill Switch und Leak-Check
 
 Den Tunnel selbst betreibt die offizielle WireGuard-App. Die Mac-App schaltet ihn und zeigt, ob der
 Server durch ihn antwortet.
@@ -77,7 +78,7 @@ erreichbar. Nach einem Neustart des Servers startet alles von selbst.
 | Logs | `ssh schleuse journalctl -u schleuse -n 50` |
 
 Wiederherstellen, Kopie auf den Mac und Entfernen: [docs/deploy.md](docs/deploy.md).
-Mac-App: [docs/widget.md](docs/widget.md).
+Mac-App: [docs/widget.md](docs/widget.md). CachyOS-PC: [docs/linux.md](docs/linux.md).
 
 **Panel auf dem iPhone:** VPN einschalten, `http://10.66.0.1:8787` in Safari öffnen, anmelden und über
 **Teilen → Zum Home-Bildschirm** ablegen. Es startet dann mit eigenem Icon im Vollbild.
@@ -115,7 +116,8 @@ mehreren hundert Mbit/s hoch.
 
 - **Keine Anonymität.** Der Server läuft auf deinen Namen; Webseiten sehen seine Adresse.
 - Das Panel spricht HTTP. Verschlüsselt ist der Weg durch den Tunnel, nicht die Seite selbst.
-- Den Kill Switch gibt es nur auf dem Mac und nach eigener Installation ([docs/widget.md](docs/widget.md)).
+- Den Kill Switch gibt es nur auf dem Mac und dem CachyOS-PC, jeweils nach eigener Installation
+  ([Mac](docs/widget.md), [CachyOS](docs/linux.md)).
 - Ein Server, ein Admin. Die Anmeldesperre liegt im Speicher und beginnt nach einem Neustart neu.
 - Sicherheitsupdates kommen automatisch, ein neuer Kernel wirkt aber erst nach `ssh schleuse reboot`.
 - Die Netze und `eth0` sind in Vorlagen und Service fest eingetragen.
@@ -132,6 +134,7 @@ make dev              # Backend mit simuliertem WireGuard + Panel → http://127
 make check            # Format, Lint, Typen, Tests, Build, Installationstest
 cd web && npm run e2e # End-to-End-Tests (Chromium und WebKit)
 ./widget/install.sh   # Mac-App bauen und installieren (macOS 26, Xcode)
+./desktop/install.sh  # Client auf dem CachyOS-PC bauen und installieren
 ```
 
 Login lokal: `schleuse-entwicklung` (D-16). `serve -mock -demo` zeigt ein Beispielgerät mit Traffic.

@@ -16,9 +16,10 @@ targets=()
 echo "$changed" | grep -qE '^(cmd|internal)/|^go\.(mod|sum)$' && targets+=(check-go)
 echo "$changed" | grep -qE '^web/' && targets+=(check-web)
 echo "$changed" | grep -qE '^deploy/' && targets+=(check-deploy)
+echo "$changed" | grep -qE '^desktop/' && targets+=(check-desktop)
 
 if [ ${#targets[@]} -eq 0 ]; then
-  echo "check.sh: no Go, web or deploy changes, nothing to check"
+  echo "check.sh: no Go, web, deploy or desktop changes, nothing to check"
   exit 0
 fi
 
