@@ -370,3 +370,15 @@ eigener root-Dienst wäre mehr privilegierter Code, Regeln in `ufw` würden sich
 - **Grenze:** `threadgate` sieht den Dienst, nicht die Regeln selbst, denn die liest nur root. Löscht ein anderes
   Programm mit root-Rechten alle nftables-Regeln, zeigt die Leiste ihn weiter als aktiv.
 - Die Regeln prüft `desktop/killswitch/test.sh` in eigenen Netzwerk-Namespaces.
+
+## Linux-Client: Leak-Check (21.12.2026)
+
+Prüft dasselbe wie die Mac-App, dazu IPv4. Gelesen wird nur lokaler Zustand, die einzige Anfrage geht an den eigenen
+Server (`blocker.threadgate.home.arpa`).
+
+- **DNS:** `/etc/resolv.conf` und dahinter `systemd-resolved` über D-Bus. Jeder bekannte Nameserver muss der im Tunnel
+  sein, auch wenn `resolved` einen anderen gerade nicht bevorzugt. Gar kein Nameserver zählt als Leak, denn dann fragt
+  `resolved` eingebaute öffentliche Server.
+- **IPv4 und IPv6:** Der Kernel nennt die Absenderadresse für ein öffentliches Ziel. Gesendet wird dabei nichts.
+- „Kein Leak gefunden“ steht nur da, wenn alles geprüft werden konnte. „Nicht geprüft“ ist kein Erfolg.
+- Ein inaktiver Blocker ist kein Leak und ändert den Exit-Code nicht.

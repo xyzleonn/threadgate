@@ -20,6 +20,7 @@ const (
 // and View from one goroutine; everything that may block runs in a command.
 type dashboard struct {
 	*monitor
+	leaks         leakChecker
 	width, height int
 
 	rates    vpnclient.Rates
@@ -43,15 +44,15 @@ type (
 	actionMsg struct{ err error }
 )
 
-func newDashboard(ctx context.Context, vpn tunnel, probe prober, ks killSwitch) *dashboard {
-	return &dashboard{monitor: newMonitor(ctx, vpn, probe, ks)}
+func newDashboard(ctx context.Context, vpn tunnel, probe prober, ks killSwitch, leaks leakChecker) *dashboard {
+	return &dashboard{monitor: newMonitor(ctx, vpn, probe, ks), leaks: leaks}
 }
 
 // runDashboard shows the dashboard until the user quits. The VPN stays as it is.
-func runDashboard(ctx context.Context, vpn tunnel, probe prober, ks killSwitch) error {
+func runDashboard(ctx context.Context, vpn tunnel, probe prober, ks killSwitch, leaks leakChecker) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	_, err := tea.NewProgram(newDashboard(ctx, vpn, probe, ks), tea.WithContext(ctx)).Run()
+	_, err := tea.NewProgram(newDashboard(ctx, vpn, probe, ks, leaks), tea.WithContext(ctx)).Run()
 	if errors.Is(err, tea.ErrInterrupted) || errors.Is(err, tea.ErrProgramKilled) && ctx.Err() != nil {
 		return nil
 	}
@@ -75,6 +76,8 @@ func (m *dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmd = m.toggle()
 		case "k":
 			cmd = m.toggleKillSwitch()
+		case "l":
+			cmd = m.checkLeaks()
 		}
 	case tickMsg:
 		return m, m.pollCmd
@@ -89,6 +92,8 @@ func (m *dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd = tea.Batch(ask, tea.Tick(pollEvery, func(time.Time) tea.Msg { return tickMsg{} }))
 	case replyMsg:
 		m.reply(msg)
+	case leakMsg:
+		m.recordLeaks(msg)
 	case actionMsg:
 		m.action = ""
 		if msg.err != nil {

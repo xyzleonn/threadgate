@@ -40,14 +40,7 @@ const (
 type KillSwitch struct{ bus bus }
 
 // KillSwitch returns the kill switch, reached over the same bus connection.
-func (m *NetworkManager) KillSwitch() *KillSwitch {
-	b := m.bus
-	if s, ok := b.(systemBus); ok {
-		s.name = systemdName
-		b = s
-	}
-	return &KillSwitch{bus: b}
-}
+func (m *NetworkManager) KillSwitch() *KillSwitch { return &KillSwitch{bus: m.service(systemdName)} }
 
 // State returns whether the kill switch is on.
 func (k *KillSwitch) State(ctx context.Context) (KillSwitchState, error) {

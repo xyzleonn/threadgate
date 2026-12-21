@@ -40,6 +40,7 @@ const (
 	minWidth, minHeight = 40, 16
 	sideBySide          = 80 // from here the lower panels fit next to each other
 	lowerHeight         = 7
+	newsFor             = 10 * time.Second
 	// quietScale is the least a full graph stands for. Otherwise our own
 	// health checks would look like heavy traffic on an idle line.
 	quietScale = 16_000
@@ -127,7 +128,17 @@ func (m *dashboard) screen() []string {
 	rows = append(rows, graphPanel("Download", m.down, m.rates.Down, toneAccent, w, graphs-upload)...)
 	rows = append(rows, graphPanel("Upload", m.up, m.rates.Up, toneGood, w, upload)...)
 	rows = append(rows, lower...)
-	return append(rows, line{{text: " " + m.help(), tone: toneMuted}}.render(w))
+	return append(rows, m.footer(w).render(w))
+}
+
+// footer shows the keys. Without room for the event panel, news come first.
+func (m *dashboard) footer(w int) line {
+	if n := len(m.events); w < sideBySide && n > 0 {
+		if e := m.events[n-1]; m.now().Sub(e.at) < newsFor {
+			return line{{" " + e.text, e.tone, false}}
+		}
+	}
+	return line{{text: " " + m.help(), tone: toneMuted}}
 }
 
 func (m *dashboard) help() string {
@@ -143,6 +154,9 @@ func (m *dashboard) help() string {
 	case m.pollErr != nil:
 		return guard + "q Schließen"
 	case m.tunnel.State == vpnclient.Connected || m.tunnel.State == vpnclient.Connecting:
+		if m.tunnel.State == vpnclient.Connected {
+			guard += "l Leak-Check · "
+		}
 		return "c Trennen · " + guard + "q Schließen, VPN bleibt an"
 	case m.tunnel.State == vpnclient.Disconnected:
 		if m.killSwitch != vpnclient.KillSwitchOn {
