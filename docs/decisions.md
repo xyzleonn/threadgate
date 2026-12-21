@@ -317,7 +317,8 @@ nur mit NetworkManager.
   der Datei, nie ihren Inhalt. Meldungen von NetworkManager zum Import werden nicht weitergegeben.
 - **Import:** Unbekannte Einträge wie `PostUp` oder ein zweiter Peer brechen ab, statt still zu entfallen.
 - **Profil:** feste UUID, kein automatisches Verbinden. DNS-Priorität −50 und Suchdomain `~`, damit
-  `systemd-resolved` nicht zusätzlich den Router fragt (T13). Am echten Tunnel noch zu prüfen.
+  `systemd-resolved` nicht zusätzlich den Router fragt (T13). Am 21.12.2026 am echten Tunnel geprüft: IPv4, IPv6 und DNS laufen
+  hindurch, nach dem Trennen ist alles wie vorher.
 - **„Gesichert“** wie am Mac: Der Tunnel ist aktiv, die Route zum Panel führt hindurch und `/api/health` hat
   gerade geantwortet. NetworkManager allein meldet WireGuard auch ohne Handshake als aktiv.
 - Antwortet der Server nach `up` nicht, bleibt der Tunnel stehen. Trennen würde den Verkehr am VPN vorbeileiten.
