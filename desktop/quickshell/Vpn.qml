@@ -22,7 +22,10 @@ Singleton {
     readonly property color color: secured ? Theme.primary : problem || (off && killSwitch) ? Theme.error : off ? Theme.muted : Theme.tertiary
 
     function toggle() { if (!switching.running) switching.running = true; }
-    function dashboard() { UI.run(["foot", "-a", "rice-tool", bin]); }
+    property bool window: false
+    // a right click on the shield, see VpnWindow.qml
+    function dashboard() { window = true; }
+    function terminal() { UI.run(["foot", "-a", "rice-tool", bin]); }
 
     function notify(title, body, urgency) {
         UI.run(["notify-send", "-a", "Threadgate", "-u", urgency ?? "normal", "-i", "network-vpn", title, body]);
@@ -38,6 +41,8 @@ Singleton {
             ? "The tunnel went down. The kill switch blocks the internet. Click the shield to reconnect."
             : "The tunnel went down. Your traffic now runs without the VPN.", "critical");
     }
+
+    LazyLoader { active: root.window; VpnWindow {} }
 
     Process {
         id: watch

@@ -12,7 +12,7 @@ etc=${THREADGATE_ETC:-/etc} # only the test changes this
 uuid=5d0c6c0e-7a52-4c0b-9a5e-6f1f0b7c8d21 # vpnclient.ProfileUUID
 bin=$HOME/.local/bin/threadgate
 conf=${XDG_CONFIG_HOME:-$HOME/.config}
-vpn=$conf/quickshell/Vpn.qml
+qml=(Vpn.qml VpnWindow.qml)
 backup=${XDG_STATE_HOME:-$HOME/.local/state}/threadgate-backup-$(date +%Y%m%d-%H%M%S)
 fail() { echo "Fehler: $*" >&2; exit 1; }
 
@@ -30,11 +30,11 @@ trap 'rm -rf "$tmp"' EXIT
 
 # What goes into the config of the rice. Every part names one line of the file
 # as its anchor, so changes elsewhere in the file do no harm.
-parts=(bar ipc key)
-declare -A file=([bar]=quickshell/Bar.qml [ipc]=quickshell/shell.qml [key]=hypr/hyprland.lua)
-declare -A mark=([bar]='Vpn.toggle()' [ipc]='Vpn.toggle()' [key]='shell .. "vpn"')
-declare -A anchor=([bar]='Icon { visible: Night.active;' [ipc]='function night(): void' [key]='"Desktop: Focus mode"')
-declare -A place=([bar]=before [ipc]=after [key]=after)
+parts=(bar ipc key rule)
+declare -A file=([bar]=quickshell/Bar.qml [ipc]=quickshell/shell.qml [key]=hypr/hyprland.lua [rule]=hypr/hyprland.lua)
+declare -A mark=([bar]='Vpn.toggle()' [ipc]='Vpn.toggle()' [key]='shell .. "vpn"' [rule]='name  = "threadgate"')
+declare -A anchor=([bar]='Icon { visible: Night.active;' [ipc]='function night(): void' [key]='"Desktop: Focus mode"' [rule]='-- From the settings window (Window rules)')
+declare -A place=([bar]=before [ipc]=after [key]=after [rule]=before)
 cat > "$tmp/bar" <<'QML'
                 Icon {
                     visible: Vpn.available
@@ -48,6 +48,14 @@ cat > "$tmp/ipc" <<'QML'
 QML
 cat > "$tmp/key" <<'LUA'
 run("CTRL + ALT + V",      shell .. "vpn",                "Desktop: VPN on or off")
+LUA
+cat > "$tmp/rule" <<'LUA'
+hl.window_rule({
+    name  = "threadgate",
+    match = { class = "^rice-shell$", title = "^Threadgate$" },
+    float = true, center = true, size = { 580, 600 },
+    rounding = 0, border_size = 0, no_blur = true, no_shadow = true,
+})
 LUA
 
 present() { grep -qsF -- "${mark[$1]}" "$conf/${file[$1]}"; }
@@ -94,7 +102,7 @@ if [[ $remove ]]; then
     if present "$p"; then echo "Bitte von Hand entfernen: die Zeilen mit ${mark[$p]} in $conf/${file[$p]}"; fi
   done
   # Without this file the whole bar would fail to load if something still uses it.
-  if ! grep -qsF 'Vpn.' "$conf"/quickshell/{Bar,shell}.qml; then rm -f "$vpn"; fi
+  if ! grep -qsF 'Vpn.' "$conf"/quickshell/{Bar,shell}.qml; then rm -f "${qml[@]/#/$conf/quickshell/}"; fi
   rm -f "$bin"
   restart_watch
   echo "Threadgate ist entfernt. Dein VPN-Profil ist noch da, löschen mit: nmcli connection delete $uuid"
@@ -117,8 +125,11 @@ fi
 
 install -Dm755 "$tmp/threadgate" "$bin"
 if [[ $bar ]]; then
-  if [[ -e $vpn ]] && ! cmp -s quickshell/Vpn.qml "$vpn"; then save quickshell/Vpn.qml; fi
-  cmp -s quickshell/Vpn.qml "$vpn" || install -m644 quickshell/Vpn.qml "$vpn" # before the files that use it
+  for f in VpnWindow.qml Vpn.qml; do # each before the files that use it
+    cmp -s "quickshell/$f" "$conf/quickshell/$f" && continue
+    [[ ! -e $conf/quickshell/$f ]] || save "quickshell/$f"
+    install -m644 "quickshell/$f" "$conf/quickshell/$f"
+  done
   for p in "${parts[@]}"; do
     present "$p" || insert "$p"
   done
