@@ -383,6 +383,16 @@ Server (`blocker.threadgate.home.arpa`).
 - „Kein Leak gefunden“ steht nur da, wenn alles geprüft werden konnte. „Nicht geprüft“ ist kein Erfolg.
 - Ein inaktiver Blocker ist kein Leak und ändert den Exit-Code nicht.
 
+## Linux-Client: Fenster (22.12.2026)
+
+Ein Rechtsklick auf das Schild öffnet ein Fenster im Stil von Windows XP, darin ein kleines Terminal mit den
+Ausgaben. Die Farben kommen vom Wallpaper. Das Terminal-Dashboard bleibt und ist im Fenster verlinkt.
+
+- Das Fenster startet nur `threadgate` mit festen Befehlen, ohne Shell. Eigene Logik für das VPN hat es nicht.
+- Adresse und Antwortzeit kommen aus `threadgate status`, solange das Fenster offen ist. `watch` bleibt ohne Adressen.
+- Ein Profil ersetzen geht nur getrennt und nach einer Rückfrage, denn der alte Schlüssel ist danach weg.
+- Vom Pfad der Gerätedatei zeigt das Fenster nur den Namen.
+
 ## Linux-Client: Installation (21.12.2026)
 
 `desktop/install.sh` installiert, aktualisiert und entfernt Programm, Leiste und Kill Switch. Es läuft als normaler

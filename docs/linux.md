@@ -1,6 +1,6 @@
 # Threadgate auf dem CachyOS-PC
 
-`threadgate` verbindet diesen PC mit dem VPN: als Dashboard im Terminal, als Befehl und als Schild in der Leiste
+`threadgate` verbindet diesen PC mit dem VPN: als Fenster, als Dashboard im Terminal, als Befehl und als Schild in der Leiste
 (Hyprland mit Quickshell). Den Tunnel baut NetworkManager auf. Für andere Distributionen ist es nicht gedacht.
 
 ## Installieren
@@ -34,7 +34,7 @@ nicht, ändert es nichts und nennt die Datei. Alte Dateien liegen in `~/.local/s
 | `threadgate` | Dashboard: `c` verbinden oder trennen, `k` Kill Switch, `l` Leak-Check, `q` schließen |
 | `threadgate up`, `down`, `toggle`, `status` | dasselbe als Befehl; `status` endet nur mit 0, wenn „Gesichert“ |
 | `Strg+Alt+V` oder Linksklick auf das Schild | verbinden oder trennen |
-| Rechtsklick auf das Schild | Dashboard |
+| Rechtsklick auf das Schild | Fenster: verbinden, Kill Switch, Leak-Check, Profil importieren oder ersetzen |
 
 „Gesichert“ heißt: Der Server hat in den letzten 12 Sekunden durch den Tunnel geantwortet. Das VPN verbindet sich nie
 von selbst, auch nicht nach einem Neustart. Schließt du das Dashboard, bleibt es an.

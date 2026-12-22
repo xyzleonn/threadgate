@@ -37,6 +37,7 @@ QML
   cat > "$conf/hypr/hyprland.lua" <<'LUA'
 run(mod .. " + SHIFT + F", shell .. "focus",              "Desktop: Focus mode")
 run(mod .. " + SHIFT + R", scripts .. "restart-shell",    "Desktop: Restart the shell")
+-- From the settings window (Window rules). A broken one is skipped.
 LUA
 }
 state() { (cd "$conf" && find quickshell hypr -type f -exec sha256sum {} + | sort -k2); }
@@ -53,7 +54,8 @@ fresh; before=$(state)
 run || fail "first run: $(cat "$tmp/out")"
 grep -q 'Vpn.toggle' "$conf/quickshell/Bar.qml" || fail "bar not patched"
 grep -q 'ALT + V' "$conf/hypr/hyprland.lua" || fail "key missing"
-cmp -s quickshell/Vpn.qml "$conf/quickshell/Vpn.qml" || fail "component missing"
+grep -q 'name  = "threadgate"' "$conf/hypr/hyprland.lua" || fail "window rule missing"
+for f in Vpn.qml VpnWindow.qml; do cmp -s "quickshell/$f" "$conf/quickshell/$f" || fail "$f missing"; done
 grep -rq 'Vpn' "$HOME"/.local/state/threadgate-backup-*/quickshell/Bar.qml && fail "backup holds the new file"
 ls "$HOME"/.local/state/threadgate-backup-*/hypr/hyprland.lua >/dev/null || fail "no backup"
 after=$(state)
