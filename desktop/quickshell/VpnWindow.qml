@@ -203,14 +203,16 @@ FloatingWindow {
                         Keys.onSpacePressed: flip()
                         Keys.onReturnPressed: flip()
                         Txt { anchors.centerIn: parent; visible: Vpn.killSwitch; text: "✔"; color: Theme.primary; font.bold: true }
-                        Rectangle { anchors { fill: parent; margins: -2 } visible: tick.activeFocus; color: "transparent"; border { width: 1; color: Theme.muted } }
+                        Rectangle { anchors.fill: parent; color: "transparent"; border { width: tick.activeFocus ? 2 : 1; color: over.containsMouse || tick.activeFocus ? Theme.primary : Theme.outline } }
+                        // the text next to it counts as well
+                        MouseArea { id: over; width: tick.width + 10 + about.width; height: about.height; anchors.verticalCenter: parent.verticalCenter; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tick.flip() }
                     }
                     ColumnLayout {
+                        id: about
                         spacing: 0
                         opacity: tick.opacity
                         Txt { Layout.fillWidth: true; text: "Kill Switch" }
                         Txt { Layout.fillWidth: true; text: tick.enabled || win.busy ? "Sperrt alles außerhalb des Tunnels" : "Geht erst an, wenn du verbunden bist"; color: Theme.muted; font.pixelSize: 12 }
-                        TapHandler { enabled: tick.enabled; onTapped: tick.flip() }
                     }
                     Push { text: "Leak-Check"; enabled: !win.busy && Vpn.secured; onClicked: win.run("leakcheck") }
                 }
