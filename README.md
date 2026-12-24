@@ -33,7 +33,7 @@ Adressen sind in den Bildern ausgeblendet.
 - alles auch nativ in der Mac-App: Verbindung, Übersicht, Geräte und Server
 - Kill Switch am Mac, Meldungen bei Unterbrechungen, Start beim Anmelden
 - VPN am Mac über die Menüleiste oder **⌃⌥V** schalten
-- Client für einen CachyOS-PC: Dashboard im Terminal, Fenster, Leiste, Kill Switch und Leak-Check
+- Client für einen CachyOS-PC: Dashboard im Terminal, Leiste, Einstellungsfenster in den Farben des Hintergrundbilds, Kill Switch und Leak-Check
 
 Den Tunnel selbst betreibt die offizielle WireGuard-App. Die Mac-App schaltet ihn und zeigt, ob der
 Server durch ihn antwortet.
