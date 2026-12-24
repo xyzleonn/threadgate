@@ -52,7 +52,7 @@ FloatingWindow {
         id: job
         stdout: SplitParser { onRead: line => win.say(line) }
         stderr: SplitParser { onRead: line => win.say(line, Theme.error) }
-        onExited: ask.running = true
+        onExited: if (Vpn.secured) ask.running = true
     }
     // Address and answer time are not part of "threadgate watch".
     Process {
@@ -294,7 +294,7 @@ FloatingWindow {
                         anchors.right: parent.right
                         spacing: 8
                         Push { text: "Abbrechen"; onClicked: win.file = "" }
-                        Push { text: "Ersetzen"; strong: true; onClicked: { const f = win.file; win.file = ""; win.run("import", "-replace", f); } }
+                        Push { text: "Ersetzen"; strong: true; enabled: !win.busy && win.idle; onClicked: { const f = win.file; win.file = ""; win.run("import", "-replace", f); } }
                     }
                 }
             }

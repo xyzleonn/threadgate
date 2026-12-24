@@ -114,12 +114,19 @@ version=$(git describe --tags --always --dirty 2>/dev/null || echo unbekannt)
 (cd .. && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$version" -o "$tmp/threadgate" ./cmd/threadgate)
 
 bar=''
+skip_rule=''
 if [[ -e $conf/quickshell/Bar.qml && -e $conf/hypr/hyprland.lua ]]; then
   bar=yes
   # Look at every file before touching the first.
   for p in "${parts[@]}"; do
-    present "$p" || fits "$p" ||
-      fail "in $conf/${file[$p]} fehlt die Stelle mit: ${anchor[$p]}  Es wurde nichts verändert."
+    if ! present "$p" && ! fits "$p"; then
+      if [[ $p == rule ]]; then
+        echo "Hinweis: in $conf/${file[$p]} fehlt die Stelle mit: ${anchor[$p]} — Window-Rule wird ausgelassen." >&2
+        skip_rule=yes
+      else
+        fail "in $conf/${file[$p]} fehlt die Stelle mit: ${anchor[$p]}  Es wurde nichts verändert."
+      fi
+    fi
   done
 fi
 
@@ -131,6 +138,7 @@ if [[ $bar ]]; then
     install -m644 "quickshell/$f" "$conf/quickshell/$f"
   done
   for p in "${parts[@]}"; do
+    [[ $p == rule && $skip_rule ]] && continue
     present "$p" || insert "$p"
   done
   echo "Programm und Leiste sind installiert."
