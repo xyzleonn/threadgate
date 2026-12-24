@@ -100,6 +100,14 @@ if run; then fail "unknown bar accepted"; fi
 [[ $(state) == "$before" ]] || fail "half installed: $(cat "$tmp/out")"
 grep -q 'Bar.qml' "$tmp/out" || fail "does not name the file"
 
+# Missing optional window rule anchor: warn and skip only the rule.
+fresh; sed -i '/Window rules/d' "$conf/hypr/hyprland.lua"
+run || fail "missing rule anchor aborted install: $(cat "$tmp/out")"
+grep -q 'Window-Rule wird ausgelassen' "$tmp/out" || fail "does not warn about skipped rule"
+grep -q 'Vpn.toggle' "$conf/quickshell/Bar.qml" || fail "bar not patched when rule anchor missing"
+grep -q 'ALT + V' "$conf/hypr/hyprland.lua" || fail "key missing when rule anchor missing"
+grep -q 'name  = "threadgate"' "$conf/hypr/hyprland.lua" && fail "rule should have been skipped"
+
 # Without a profile, or without wanting it, no kill switch.
 fresh; : > "$CALLS"
 PROFILE=no run || fail "without profile: $(cat "$tmp/out")"
