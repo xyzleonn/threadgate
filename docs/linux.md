@@ -69,7 +69,7 @@ das nicht: Das läuft auch durch den Tunnel, umgeht aber den Blocker.
 | Symptom | Lösung |
 |---|---|
 | Kein Internet, Schloss in der Leiste | Schild anklicken oder `threadgate killswitch off` |
-| „Server antwortet nicht“ | `threadgate down`, dann `threadgate up`. Bleibt es, den Server prüfen: [README](../README.md#fehlerbehebung) |
+| „Server antwortet nicht“ | `threadgate down`, dann `threadgate up`. Bleibt es, den Server prüfen: [README](../README.md#troubleshooting) |
 | Kill Switch geht nicht an | Neues Profil mit anderer Serveradresse? `./desktop/install.sh` erneut starten |
 | Schild fehlt | Profil vorhanden (`threadgate status`)? Nach einem Rice-Update `./desktop/install.sh` |
 | `threadgate` nicht gefunden | `~/.local/bin` in den `PATH` aufnehmen |
