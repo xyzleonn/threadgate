@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/img/banner.png" width="100%" alt="Threadgate: dein eigener VPN mit WireGuard-Server, Web-Panel und nativer Mac-App">
+  <img src="docs/img/banner.png" width="100%" alt="Threadgate: your own VPN with a WireGuard server, web panel, and native Mac app">
 </p>
 
-<p align="center"><strong><a href="#neu-aufsetzen">Selbst aufsetzen ↓</a></strong></p>
+<p align="center"><strong><a href="#setup">Set it up yourself ↓</a></strong></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Swift-0e1521?style=flat-square&logo=swift&logoColor=white" alt="Swift">
@@ -12,134 +12,140 @@
   <img src="https://img.shields.io/badge/Debian-0e1521?style=flat-square&logo=debian&logoColor=white" alt="Debian">
 </p>
 
-Ein eigener VPN auf WireGuard-Basis: ein gehärteter Server, ein Web-Panel und eine native App für den
-Mac. Für eine Person, auf einem kleinen eigenen Server. Im Code und auf dem Server heißt das Projekt
+Your own WireGuard-based VPN: a hardened server, a web panel, and a native Mac app. Built for a
+single person on a small personal server. In the code and on the server, the project is named
 `schleuse`.
 
-<img src="docs/img/verbindung.png" width="380" alt="Mac-App: Verbindung mit Kill Switch"> <img src="docs/img/uebersicht.png" width="380" alt="Mac-App: Übersicht mit Traffic und Verlauf">
+<img src="docs/img/verbindung.png" width="380" alt="Mac app: connection view with Kill Switch"> <img src="docs/img/uebersicht.png" width="380" alt="Mac app: overview with traffic and history">
 
-<img src="docs/img/geraete.png" width="380" alt="Mac-App: Geräteliste"> <img src="docs/img/server.png" width="380" alt="Mac-App: Server-Einstellungen">
+<img src="docs/img/geraete.png" width="380" alt="Mac app: device list"> <img src="docs/img/server.png" width="380" alt="Mac app: server settings">
 
-<img src="docs/img/blocker.png" width="380" alt="Mac-App: Tracker-Blocker mit Domain-Prüfung und Ausnahmen">
+<img src="docs/img/blocker.png" width="380" alt="Mac app: tracker blocker with domain check and exceptions">
 
-Adressen sind in den Bildern ausgeblendet.
+Addresses are redacted in the screenshots.
 
-## Was es kann
+## Features
 
-- Gerät anlegen und per QR-Code mit der WireGuard-App verbinden
-- aktive Geräte und Traffic live sehen, Verlauf über 24 Stunden, 7 und 30 Tage
-- Geräte pausieren, neu einrichten oder löschen
-- tägliches Backup, Updates mit automatischem Zurückrollen
-- alles auch nativ in der Mac-App: Verbindung, Übersicht, Geräte und Server
-- Kill Switch am Mac, Meldungen bei Unterbrechungen, Start beim Anmelden
-- VPN am Mac über die Menüleiste oder **⌃⌥V** schalten
-- Client für einen CachyOS-PC: Dashboard im Terminal, Leiste, Einstellungsfenster in den Farben des Hintergrundbilds, Kill Switch und Leak-Check
+- Create devices and connect them to the WireGuard app via QR code
+- View active devices and traffic live, with history for 24 hours, 7 days, and 30 days
+- Pause, reconfigure, or delete devices
+- Daily backups and updates with automatic rollback
+- Everything also available natively in the Mac app: connection, overview, devices, and server
+- Kill Switch on Mac, disconnect notifications, and launch at login
+- Toggle the VPN on Mac from the menu bar or with **⌃⌥V**
+- Client for a CachyOS PC: terminal dashboard, bar, settings window tinted to your wallpaper, Kill Switch, and leak check
 
-Den Tunnel selbst betreibt die offizielle WireGuard-App. Die Mac-App schaltet ihn und zeigt, ob der
-Server durch ihn antwortet.
+The tunnel itself is run by the official WireGuard app. The Mac app toggles it and checks whether
+the server responds through it.
 
-## Neu aufsetzen
+## Setup
 
-Du brauchst einen Server mit Debian 13, fester IPv4 und IPv6 und root-Zugang per SSH-Key, dazu am Mac
-Go ≥ 1.27, Node ≥ 24 und GNU Make. In `~/.ssh/config` heißt der Server `schleuse`.
+You need a server running Debian 13 with static IPv4 and IPv6 addresses and root access via SSH key,
+plus Go ≥ 1.27, Node ≥ 24, and GNU Make on your Mac. In `~/.ssh/config`, the server is named
+`schleuse`.
 
-1. **Server einrichten** (SSH, WireGuard, Firewall, DNS, automatische Updates): Schritte 1 bis 6 in
-   [docs/server-setup.md](docs/server-setup.md). Die Vorlagen nehmen `eth0` und die Netze
-   `10.66.0.0/24` und `fdd2:8840:f04b::/64` an.
-2. **Schleuse installieren**, auf dem Mac im Ordner `schleuse/`:
+1. **Set up the server** (SSH, WireGuard, firewall, DNS, automatic updates): follow steps 1 to 6 in
+   [docs/server-setup.md](docs/server-setup.md). The templates assume `eth0` and the subnets
+   `10.66.0.0/24` and `fdd2:8840:f04b::/64`.
+2. **Install schleuse**, from the `schleuse/` directory on your Mac:
 
        (cd web && npm ci)
        ./deploy/deploy.sh --dry-run --endpoint <SERVER_IPV4>:51820
        ./deploy/deploy.sh --endpoint <SERVER_IPV4>:51820
 
-3. **Admin-Konto anlegen**, mit einem Passwort ab 12 Zeichen:
+3. **Create the admin account**, with a password of at least 12 characters:
 
        ssh -t schleuse 'runuser -u schleuse -- schleuse admin init'
 
-4. **Erstes Gerät anlegen.** Noch ist kein Gerät im VPN, also gehst du durch SSH:
+4. **Add your first device.** No device is on the VPN yet, so connect over SSH:
 
        ssh -L 8787:127.0.0.1:8787 schleuse
 
-   Öffne <http://127.0.0.1:8787>, füge ein Gerät hinzu und scanne den QR-Code. Am Rechner lädst du
-   stattdessen die Datei und importierst sie in die WireGuard-App.
+   Open <http://127.0.0.1:8787>, add a device, and scan the QR code. On a computer, download the
+   config file instead and import it into the WireGuard app.
 
-Danach erreichst du das Panel mit verbundenem VPN unter <http://10.66.0.1:8787>. Von außen ist es nicht
-erreichbar. Nach einem Neustart des Servers startet alles von selbst.
+After that, you can reach the panel while connected to the VPN at <http://10.66.0.1:8787>. It is
+not accessible from the outside. After a server reboot, everything starts automatically.
 
-## Betrieb
+## Operations
 
-| Aufgabe | Befehl |
+| Task | Command |
 |---|---|
-| Aktualisieren | `./deploy/deploy.sh` |
-| Tracker-Blocker ein oder aktualisieren | `./deploy/blocklist.sh` (aus: `--remove`) |
-| Sofort sichern | `ssh schleuse systemctl start schleuse-backup` |
-| Backup prüfen | `ssh schleuse /usr/local/lib/schleuse/restore-test.sh` |
-| Passwort vergessen | `ssh -t schleuse 'runuser -u schleuse -- schleuse admin password'` |
+| Update | `./deploy/deploy.sh` |
+| Enable or update tracker blocker | `./deploy/blocklist.sh` (disable: `--remove`) |
+| Run backup now | `ssh schleuse systemctl start schleuse-backup` |
+| Verify backup | `ssh schleuse /usr/local/lib/schleuse/restore-test.sh` |
+| Forgot password | `ssh -t schleuse 'runuser -u schleuse -- schleuse admin password'` |
 | Logs | `ssh schleuse journalctl -u schleuse -n 50` |
 
-Wiederherstellen, Kopie auf den Mac und Entfernen: [docs/deploy.md](docs/deploy.md).
-Mac-App: [docs/widget.md](docs/widget.md). CachyOS-PC: [docs/linux.md](docs/linux.md).
+Restoring, copying backups to your Mac, and uninstalling: [docs/deploy.md](docs/deploy.md).
+Mac app: [docs/widget.md](docs/widget.md). CachyOS PC: [docs/linux.md](docs/linux.md).
 
-**Panel auf dem iPhone:** VPN einschalten, `http://10.66.0.1:8787` in Safari öffnen, anmelden und über
-**Teilen → Zum Home-Bildschirm** ablegen. Es startet dann mit eigenem Icon im Vollbild.
+**Panel on iPhone:** turn on the VPN, open `http://10.66.0.1:8787` in Safari, sign in, and save it
+via **Share → Add to Home Screen**. It will launch full-screen with its own icon.
 
-**Tracker- und Malware-Blocker:** `./deploy/blocklist.sh` lässt Unbound Werbe-, Tracking- und
-Malware-Domains sperren, mit den Listen von uBlock Origin, täglich neu. Übernommen werden nur Regeln,
-die eine ganze Domain sperren: Werbung auf derselben Domain wie die Seite bleibt. Blockt er zu viel,
-erlaube die Domain in der App unter „Blocker“. Dort und im Web-Panel (auch auf dem iPhone) prüfst du einzelne Domains, schaltest Listen ab oder pausierst den Blocker 10 Minuten. Nach einem Update braucht es dafür einmal `./deploy/deploy.sh` und `./deploy/blocklist.sh`.
-Apps und Browser mit eigenem verschlüsselten DNS gehen am Blocker vorbei.
+**Tracker and malware blocker:** `./deploy/blocklist.sh` configures Unbound to block ad, tracking,
+and malware domains using uBlock Origin lists, refreshed daily. Only rules that block an entire
+domain are imported: ads served from the same domain as the site remain. If it blocks too much,
+allow the domain in the app under “Blocker”. There and in the web panel (including on iPhone) you
+can test individual domains, disable specific lists, or pause the blocker for 10 minutes. After an
+update, run `./deploy/deploy.sh` and `./deploy/blocklist.sh` once to enable this.
+Apps and browsers that use their own encrypted DNS bypass the blocker.
 
-## Fehlerbehebung
+## Troubleshooting
 
-| Symptom | Prüfen |
+| Symptom | Check |
 |---|---|
-| Panel lädt nicht | Ist der VPN verbunden? `ssh schleuse systemctl status schleuse` |
-| „WireGuard antwortet nicht“ | `systemctl status wg-quick@wg0` |
-| Verbunden, aber keine Seiten | `systemctl status unbound`, `dig @10.66.0.1 debian.org` |
-| Kein Handshake | UDP 51820 offen? Endpunkt in den Einstellungen richtig? Uhrzeit am Gerät richtig? |
-| Manche Seiten hängen | In den Einstellungen MTU 1380 setzen und das Gerät neu einrichten |
-| Aus dem Netz ausgesperrt | netcup-Konsole (SCP), dort `nft flush ruleset` und die Regeln prüfen |
+| Panel does not load | Is the VPN connected? `ssh schleuse systemctl status schleuse` |
+| “WireGuard is not responding” | `systemctl status wg-quick@wg0` |
+| Connected, but pages do not load | `systemctl status unbound`, `dig @10.66.0.1 debian.org` |
+| No handshake | Is UDP 51820 open? Is the endpoint in settings correct? Is the device clock accurate? |
+| Some sites hang | Set MTU to 1380 in settings and reconfigure the device |
+| Locked out of the network | Use the netcup console (SCP), run `nft flush ruleset`, and inspect the rules |
 
-## Geschwindigkeit
+## Speed
 
-Upload mit `networkQuality` am Mac im WLAN, fünf Paare abwechselnd (2026-12-16), Median:
+Upload measured with `networkQuality` on a Mac over Wi-Fi, five alternating pairs (2026-12-16),
+median:
 
-| | Upload | Latenz |
+| | Upload | Latency |
 |---|---|---|
-| ohne VPN | 76 Mbit/s | 24 ms |
-| mit VPN | 58 Mbit/s | 43 ms |
+| without VPN | 76 Mbit/s | 24 ms |
+| with VPN | 58 Mbit/s | 43 ms |
 
-Die Werte schwanken stark (ohne VPN 40 bis 83 Mbit/s). Der Server selbst ist nicht die Grenze: Er lädt mit
-mehreren hundert Mbit/s hoch.
+Values vary widely (40 to 83 Mbit/s without VPN). The server itself is not the bottleneck: it
+uploads at several hundred Mbit/s.
 
-## Grenzen
+## Limitations
 
-- **Keine Anonymität.** Der Server läuft auf deinen Namen; Webseiten sehen seine Adresse.
-- Das Panel spricht HTTP. Verschlüsselt ist der Weg durch den Tunnel, nicht die Seite selbst.
-- Den Kill Switch gibt es nur auf dem Mac und dem CachyOS-PC, jeweils nach eigener Installation
+- **Not for anonymity.** The server is registered in your name; websites see its IP address.
+- The panel speaks HTTP. Traffic is encrypted by the tunnel, not by the web page itself.
+- The Kill Switch is only available on Mac and the CachyOS PC, each requiring its own installation
   ([Mac](docs/widget.md), [CachyOS](docs/linux.md)).
-- Ein Server, ein Admin. Die Anmeldesperre liegt im Speicher und beginnt nach einem Neustart neu.
-- Sicherheitsupdates kommen automatisch, ein neuer Kernel wirkt aber erst nach `ssh schleuse reboot`.
-- Die Netze und `eth0` sind in Vorlagen und Service fest eingetragen.
-- Die Mac-App zählt die Dauer erst, seit sie den Tunnel sieht, und ist nur ad-hoc signiert.
+- Single server, single admin. Login lockouts are stored in memory and reset on restart.
+- Security updates install automatically, but a new kernel only takes effect after
+  `ssh schleuse reboot`.
+- The subnets and `eth0` are hardcoded in the templates and service definitions.
+- The Mac app only tracks connection duration from when it sees the tunnel, and is only ad-hoc
+  signed.
 
-Was Schleuse schützt und was nicht: [docs/threat-model.md](docs/threat-model.md).
+What schleuse protects against and what it does not: [docs/threat-model.md](docs/threat-model.md).
 
-## Entwicklung
+## Development
 
-Zusätzlich `golangci-lint` 2.x.
+Also requires `golangci-lint` 2.x.
 
 ```sh
-make dev              # Backend mit simuliertem WireGuard + Panel → http://127.0.0.1:5173
-make check            # Format, Lint, Typen, Tests, Build, Installationstest
-cd web && npm run e2e # End-to-End-Tests (Chromium und WebKit)
-./widget/install.sh   # Mac-App bauen und installieren (macOS 26, Xcode)
-./desktop/install.sh  # Client auf dem CachyOS-PC bauen und installieren
+make dev              # backend with simulated WireGuard + panel → http://127.0.0.1:5173
+make check            # format, lint, types, tests, build, install test
+cd web && npm run e2e # end-to-end tests (Chromium and WebKit)
+./widget/install.sh   # build and install the Mac app (macOS 26, Xcode)
+./desktop/install.sh  # build and install the client on the CachyOS PC
 ```
 
-Login lokal: `schleuse-entwicklung` (D-16). `serve -mock -demo` zeigt ein Beispielgerät mit Traffic.
-Außerdem: [API](docs/api.md), [Datenmodell](docs/data-model.md), [Entscheidungen](docs/decisions.md).
+Local login: `schleuse-entwicklung` (D-16). `serve -mock -demo` shows a sample device with traffic.
+See also: [API](docs/api.md), [Data Model](docs/data-model.md), [Decisions](docs/decisions.md).
 
-## Lizenz
+## License
 
 [MIT](LICENSE)
