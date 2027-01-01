@@ -15,6 +15,13 @@ public struct SystemVPN: Sendable {
         return (state, sample(interface: name))
     }
 
+    /// Reads interface counters and tunnel IP directly via `getifaddrs`
+    /// without spawning `scutil`. Returns nil if the interface disappeared or
+    /// lost its tunnel address, so the caller can fall back to `snapshot()`.
+    public func sampleInterface(_ interface: String) -> TunnelSample? {
+        sample(interface: interface)
+    }
+
     public func serverAddress() -> String? { parseRemoteAddress(run("show")) }
     public func connect() { _ = run("start") }
     public func disconnect() { _ = run("stop") }

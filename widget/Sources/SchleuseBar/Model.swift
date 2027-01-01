@@ -181,6 +181,7 @@ final class Model {
     private var latency: Int?
     private var verificationFailed = false
     private var lastProbe: ContinuousClock.Instant?
+    private var lastStatusCheck: ContinuousClock.Instant?
     private var replyInstant: ContinuousClock.Instant?
     private var probeTask: Task<Void, Never>?
     private(set) var generation = 0
@@ -203,7 +204,10 @@ final class Model {
         Task {
             while !Task.isCancelled {
                 await refresh()
-                try? await Task.sleep(for: .seconds(1))
+                // Poll every 1 s while connected (in-process getifaddrs for live
+                // counters), and every 3 s while idle to avoid constant scutil forks.
+                let interval: Duration = state == .connected ? .seconds(1) : .seconds(3)
+                try? await Task.sleep(for: interval)
             }
         }
     }
@@ -229,17 +233,30 @@ final class Model {
         endpoint = nil
         lastKillCheck = .distantPast
         update()
-        if !asleep { Task { await refresh() } }
+        if !asleep { Task { await refresh(forceStatus: true) } }
     }
 
-    func refresh() async {
+    func refresh(forceStatus: Bool = false) async {
         guard !asleep, !busy else { return }
         let vpn = SystemVPN(name: name)
         refreshID += 1
         let request = refreshID
         let snapshot = generation
-        let (next, reading) = await Task.detached { vpn.snapshot() }.value
-        guard snapshot == generation, request == refreshID else { return }
+        let next: TunnelState
+        let reading: TunnelSample?
+        // Reuse the verified tunnel interface for up to 5 s via in-process
+        // getifaddrs so live traffic stays 1 Hz without forking scutil every second.
+        if !forceStatus, state == .connected, let current = sample,
+           let checked = lastStatusCheck, checked.duration(to: .now) < .seconds(5),
+           let fast = vpn.sampleInterface(current.interface), fast.address == current.address {
+            next = .connected
+            reading = fast
+        } else {
+            let result = await Task.detached { vpn.snapshot() }.value
+            guard snapshot == generation, request == refreshID else { return }
+            lastStatusCheck = .now
+            (next, reading) = result
+        }
         state = next
         if missedGoal == state { missedGoal = nil }
         if next == .connected {
@@ -311,7 +328,7 @@ final class Model {
             record(await firewall.set(false))
             busy = false
             lastKillCheck = .distantPast
-            await refresh()
+            await refresh(forceStatus: true)
         }
     }
 
@@ -349,6 +366,7 @@ final class Model {
         latency = nil
         verificationFailed = false
         lastProbe = nil
+        lastStatusCheck = nil
         replyInstant = nil
         rates = nil
     }
@@ -425,7 +443,7 @@ final class Model {
             }
             busy = false
             lastKillCheck = .distantPast
-            await refresh()
+            await refresh(forceStatus: true)
             if connect, state == .disconnected {
                 connectFailed = true
                 update()

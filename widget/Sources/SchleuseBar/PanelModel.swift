@@ -27,6 +27,7 @@ final class PanelModel {
 
     private let client = PanelClient()
     private var store: WKHTTPCookieStore { WKWebsiteDataStore.default().httpCookieStore }
+    private var lastBlockerFetch: ContinuousClock.Instant?
 
     /// Plain HTTP: nothing may leave unless the tunnel carries it.
     private var throughTunnel: Bool {
@@ -47,25 +48,32 @@ final class PanelModel {
         }
     }
 
-    private func refresh() async {
+    private func refresh(forceBlocker: Bool = false) async {
         guard throughTunnel else { return }
         guard let cookie = await cookie() else { return signedOut() }
+        let needEndpoint = endpoint.isEmpty
+        let needBlocker = forceBlocker
+            || (!blockerUnknown && blocker == nil)
+            || blocker?.pending == true
+            || lastBlockerFetch.map({ $0.duration(to: .now) >= .seconds(30) }) ?? true
         do {
-            let status: ServerStatus = try await client.get("status", cookie: cookie)
-            let devices: [PanelDevice] = try await client.get("devices", cookie: cookie)
-            if endpoint.isEmpty {
-                endpoint = try await (client.get("settings", cookie: cookie) as PanelSettings).endpoint
+            async let statusReq: ServerStatus = client.get("status", cookie: cookie)
+            async let devicesReq: [PanelDevice] = client.get("devices", cookie: cookie)
+            async let settingsReq: PanelSettings? = needEndpoint ? client.get("settings", cookie: cookie) : nil
+            async let blockerReq: (BlockerState?, Bool)? = needBlocker ? fetchBlocker(cookie: cookie) : nil
+
+            let status = try await statusReq
+            let devices = try await devicesReq
+            if let loadedSettings = try await settingsReq {
+                endpoint = loadedSettings.endpoint
             }
-            var blocker: BlockerState?
-            var unknown = false
-            do {
-                blocker = try await client.get("blocker", cookie: cookie)
-            } catch PanelError.server {
-                unknown = true
-            }
+            let blockerResult = try await blockerReq
             guard !Task.isCancelled else { return }
-            self.blocker = blocker
-            blockerUnknown = unknown
+            if let (loadedBlocker, unknown) = blockerResult {
+                self.blocker = loadedBlocker
+                blockerUnknown = unknown
+                lastBlockerFetch = .now
+            }
             self.status = status
             self.devices = devices
             samples = Array((samples + [status.rxRate + status.txRate]).suffix(60))
@@ -79,6 +87,14 @@ final class PanelModel {
             guard !Task.isCancelled else { return }
             live = false
             if access == .checking { access = .ready }
+        }
+    }
+
+    private func fetchBlocker(cookie: String) async throws(PanelError) -> (BlockerState?, Bool) {
+        do {
+            return (try await client.get("blocker", cookie: cookie), false)
+        } catch PanelError.server {
+            return (nil, true)
         }
     }
 
@@ -131,7 +147,7 @@ final class PanelModel {
         }
         do {
             let value = try await action(client, cookie)
-            await refresh()
+            await refresh(forceBlocker: true)
             return value
         } catch {
             if error == .signedOut { signedOut() }
@@ -146,6 +162,8 @@ final class PanelModel {
         status = nil
         devices = []
         blocker = nil
+        blockerUnknown = false
+        lastBlockerFetch = nil
         endpoint = ""
         samples = []
         traffic = nil
