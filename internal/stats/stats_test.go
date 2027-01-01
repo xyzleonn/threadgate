@@ -181,6 +181,27 @@ func TestPrune(t *testing.T) {
 	if n != 0 {
 		t.Errorf("old rows not pruned: %d", n)
 	}
+
+	// Within the same hour, an idle flush skips pruning (and writing).
+	_ = store.AddTraffic(ctx, e.st.DB, e.dev.ID, old, store.Counters{Rx: 1})
+	*e.now = e.now.Add(10 * time.Second)
+	if err := e.c.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+	_ = e.st.DB.QueryRow(`SELECT count(*) FROM traffic_hourly`).Scan(&n)
+	if n != 1 {
+		t.Errorf("idle flush pruned before hourly interval: %d", n)
+	}
+
+	// After an hour, pruning runs again.
+	*e.now = e.now.Add(time.Hour)
+	if err := e.c.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+	_ = e.st.DB.QueryRow(`SELECT count(*) FROM traffic_hourly`).Scan(&n)
+	if n != 0 {
+		t.Errorf("old rows not pruned after an hour: %d", n)
+	}
 }
 
 func TestTrafficSeries(t *testing.T) {

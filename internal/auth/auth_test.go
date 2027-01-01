@@ -29,7 +29,11 @@ func newService(t *testing.T) (*Service, *clock) {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 	c := &clock{t: time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)}
-	return New(st, c.now), c
+	s := New(st, c.now)
+	// Fast Argon2id parameters for service/rate-limit tests; TestHashAndVerify
+	// covers the production defaults directly.
+	s.hashFn = func(pw string) (string, error) { return hashPasswordWith(pw, 64, 1) }
+	return s, c
 }
 
 func TestHashAndVerify(t *testing.T) {

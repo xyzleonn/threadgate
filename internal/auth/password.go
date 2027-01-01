@@ -42,14 +42,18 @@ func CheckPasswordPolicy(pw string) error {
 
 // HashPassword returns an Argon2id hash in PHC string format.
 func HashPassword(pw string) (string, error) {
+	return hashPasswordWith(pw, argonMemoryKiB, argonTime)
+}
+
+func hashPasswordWith(pw string, memKiB, timeCost uint32) (string, error) {
 	salt := make([]byte, saltLen)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	key := argon2.IDKey([]byte(pw), salt, argonTime, argonMemoryKiB, argonThreads, argonKeyLen)
+	key := argon2.IDKey([]byte(pw), salt, timeCost, memKiB, argonThreads, argonKeyLen)
 	b64 := base64.RawStdEncoding
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
-		argon2.Version, argonMemoryKiB, argonTime, argonThreads,
+		argon2.Version, memKiB, timeCost, argonThreads,
 		b64.EncodeToString(salt), b64.EncodeToString(key)), nil
 }
 
