@@ -137,13 +137,21 @@ type Setup struct {
 
 // List returns all devices (managed and manual), managed ones first.
 func (s *Service) List(ctx context.Context) ([]DeviceView, error) {
+	list, _, _, err := s.ListWithDevice(ctx)
+	return list, err
+}
+
+// ListWithDevice returns all devices along with the WireGuard device snapshot
+// already queried to build them, so callers (e.g. status/SSE) do not query
+// the kernel twice.
+func (s *Service) ListWithDevice(ctx context.Context) ([]DeviceView, wg.Device, bool, error) {
 	rows, err := store.ListDevices(ctx, s.st.DB)
 	if err != nil {
-		return nil, err
+		return nil, wg.Device{}, false, err
 	}
 	totals, err := store.TrafficTotals(ctx, s.st.DB)
 	if err != nil {
-		return nil, err
+		return nil, wg.Device{}, false, err
 	}
 	live := map[wg.Key]wg.Peer{}
 	dev, wgErr := s.wg.Device(ctx)
@@ -179,7 +187,7 @@ func (s *Service) List(ctx context.Context) ([]DeviceView, error) {
 			manual[i].Name = fmt.Sprintf("Manuelles Gerät %d", i+1)
 		}
 	}
-	return append(out, manual...), nil
+	return append(out, manual...), dev, wgErr == nil, nil
 }
 
 // Get returns one managed device.

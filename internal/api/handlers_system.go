@@ -62,11 +62,11 @@ type snapshotJSON struct {
 	Devices []deviceJSON `json:"devices"`
 }
 
-func (s *server) buildStatus(ctx context.Context, devices []peers.DeviceView) (statusJSON, error) {
+func (s *server) buildStatus(ctx context.Context, devices []peers.DeviceView, dev wg.Device, wgUp bool) (statusJSON, error) {
 	var st statusJSON
 	st.Version = s.Version
 	st.WireGuard.Interface = s.Interface
-	if dev, err := s.WG.Device(ctx); err == nil {
+	if wgUp {
 		st.WireGuard.Up = true
 		st.WireGuard.ListenPort = dev.ListenPort
 		st.WireGuard.PublicKey = dev.PublicKey.String()
@@ -91,11 +91,11 @@ func (s *server) buildStatus(ctx context.Context, devices []peers.DeviceView) (s
 }
 
 func (s *server) snapshot(ctx context.Context) (snapshotJSON, error) {
-	list, err := s.Peers.List(ctx)
+	list, dev, wgUp, err := s.Peers.ListWithDevice(ctx)
 	if err != nil {
 		return snapshotJSON{}, err
 	}
-	st, err := s.buildStatus(ctx, list)
+	st, err := s.buildStatus(ctx, list, dev, wgUp)
 	if err != nil {
 		return snapshotJSON{}, err
 	}

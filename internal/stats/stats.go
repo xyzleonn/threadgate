@@ -31,10 +31,12 @@ type Collector struct {
 	last  map[wg.Key]sample
 	rates map[wg.Key]rate
 	// per device, for persisted deltas
-	baseline  map[int64]store.Counters
-	loaded    bool
-	pending   map[int64]map[int64]store.Counters // device → hour start → bytes
-	handshake map[int64]time.Time
+	baseline      map[int64]store.Counters
+	dirtyBaseline map[int64]bool
+	loaded        bool
+	pending       map[int64]map[int64]store.Counters // device → hour start → bytes
+	handshake     map[int64]time.Time
+	lastPrune     time.Time
 }
 
 type sample struct {
@@ -54,10 +56,11 @@ func New(st *store.Store, w wg.Interface, now func() time.Time, log *slog.Logger
 	}
 	return &Collector{
 		st: st, wg: w, now: now, log: log,
-		last:      map[wg.Key]sample{},
-		rates:     map[wg.Key]rate{},
-		pending:   map[int64]map[int64]store.Counters{},
-		handshake: map[int64]time.Time{},
+		last:          map[wg.Key]sample{},
+		rates:         map[wg.Key]rate{},
+		dirtyBaseline: map[int64]bool{},
+		pending:       map[int64]map[int64]store.Counters{},
+		handshake:     map[int64]time.Time{},
 	}
 }
 
@@ -147,9 +150,13 @@ func (c *Collector) Sample(ctx context.Context) error {
 		if !ok {
 			continue
 		}
-		base := c.baseline[id]
+		base, existed := c.baseline[id]
+		nextBase := store.Counters{Rx: p.ReceiveBytes, Tx: p.TransmitBytes}
 		d := store.Counters{Rx: delta(p.ReceiveBytes, base.Rx), Tx: delta(p.TransmitBytes, base.Tx)}
-		c.baseline[id] = store.Counters{Rx: p.ReceiveBytes, Tx: p.TransmitBytes}
+		if !existed || nextBase != base {
+			c.baseline[id] = nextBase
+			c.dirtyBaseline[id] = true
+		}
 		if d.Rx > 0 || d.Tx > 0 {
 			if c.pending[id] == nil {
 				c.pending[id] = map[int64]store.Counters{}
@@ -171,21 +178,32 @@ func (c *Collector) Sample(ctx context.Context) error {
 }
 
 // Flush writes pending traffic, counter baselines and handshakes to the
-// database and prunes old rows. On error, pending data is kept for the
-// next try.
+// database and prunes old rows periodically. When nothing changed and no
+// prune is due, it avoids opening a write transaction. On error, pending
+// data is kept for the next try.
 func (c *Collector) Flush(ctx context.Context) error {
 	c.cycle.Lock()
 	defer c.cycle.Unlock()
+	now := c.now()
+
 	c.mu.Lock()
-	pending, handshake := c.pending, c.handshake
-	baseline := make(map[int64]store.Counters, len(c.baseline))
-	for k, v := range c.baseline {
-		baseline[k] = v
+	pruneDue := c.lastPrune.IsZero() || now.Sub(c.lastPrune) >= time.Hour
+	if len(c.pending) == 0 && len(c.handshake) == 0 && len(c.dirtyBaseline) == 0 && !pruneDue {
+		c.mu.Unlock()
+		return nil
 	}
-	c.pending, c.handshake = map[int64]map[int64]store.Counters{}, map[int64]time.Time{}
+	pending, handshake := c.pending, c.handshake
+	baseline := make(map[int64]store.Counters, len(c.dirtyBaseline))
+	for id := range c.dirtyBaseline {
+		if v, ok := c.baseline[id]; ok {
+			baseline[id] = v
+		}
+	}
+	c.pending = map[int64]map[int64]store.Counters{}
+	c.handshake = map[int64]time.Time{}
+	c.dirtyBaseline = map[int64]bool{}
 	c.mu.Unlock()
 
-	now := c.now()
 	err := c.st.Tx(ctx, func(tx *sql.Tx) error {
 		for id, hours := range pending {
 			for h, v := range hours {
@@ -204,17 +222,26 @@ func (c *Collector) Flush(ctx context.Context) error {
 				return err
 			}
 		}
-		return store.PruneTraffic(ctx, tx, now.Add(-Retention))
+		if pruneDue {
+			return store.PruneTraffic(ctx, tx, now.Add(-Retention))
+		}
+		return nil
 	})
 	if err != nil {
 		c.mu.Lock()
-		c.mergeBack(pending, handshake)
+		c.mergeBack(pending, handshake, baseline)
+		c.mu.Unlock()
+		return err
+	}
+	if pruneDue {
+		c.mu.Lock()
+		c.lastPrune = now
 		c.mu.Unlock()
 	}
-	return err
+	return nil
 }
 
-func (c *Collector) mergeBack(pending map[int64]map[int64]store.Counters, hs map[int64]time.Time) {
+func (c *Collector) mergeBack(pending map[int64]map[int64]store.Counters, hs map[int64]time.Time, baseline map[int64]store.Counters) {
 	for id, hours := range pending {
 		if c.pending[id] == nil {
 			c.pending[id] = map[int64]store.Counters{}
@@ -227,6 +254,11 @@ func (c *Collector) mergeBack(pending map[int64]map[int64]store.Counters, hs map
 	for id, t := range hs {
 		if t.After(c.handshake[id]) {
 			c.handshake[id] = t
+		}
+	}
+	for id := range baseline {
+		if _, ok := c.baseline[id]; ok {
+			c.dirtyBaseline[id] = true
 		}
 	}
 }
@@ -242,6 +274,7 @@ func (c *Collector) ReplacePeer(id int64, replace func() error) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	delete(c.baseline, id)
+	delete(c.dirtyBaseline, id)
 	delete(c.handshake, id)
 	return nil
 }
@@ -252,6 +285,7 @@ func (c *Collector) Forget(id int64) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	delete(c.baseline, id)
+	delete(c.dirtyBaseline, id)
 	delete(c.pending, id)
 	delete(c.handshake, id)
 }

@@ -40,15 +40,16 @@ func (s *Store) Check(raw string) (Result, error) {
 
 	// As in Unbound, the most specific zone decides.
 	zones := map[string]bool{} // name -> blocked
-	err = eachLine(s.conf, func(line string) {
+	err = eachLine(s.conf, func(line string) bool {
 		rest, ok := strings.CutPrefix(strings.TrimSpace(line), `local-zone: "`)
 		if !ok {
-			return
+			return true
 		}
 		name, kind, _ := strings.Cut(rest, `." `)
 		if slices.Contains(names, name) {
 			zones[name] = kind == "always_nxdomain"
 		}
+		return true
 	})
 	if err != nil {
 		return Result{}, err
@@ -86,21 +87,35 @@ func (s *Store) listNames(id, domain string) (bool, error) {
 	rule := "||" + domain + "^"
 	found := false
 	for _, file := range files {
-		err := eachLine(file, func(line string) {
-			line = strings.ToLower(strings.TrimRight(line, "\r"))
-			if opts, ok := strings.CutPrefix(line, rule); ok {
-				found = found || opts == "" || opts == "$all" || opts == "$doc" || opts == "$document"
-				return
+		err := eachLine(file, func(line string) bool {
+			// Skip comments, cosmetic rules, and other lines before lowercasing.
+			if strings.HasPrefix(line, "||") {
+				line = strings.ToLower(strings.TrimRight(line, "\r"))
+				if opts, ok := strings.CutPrefix(line, rule); ok {
+					if opts == "" || opts == "$all" || opts == "$doc" || opts == "$document" {
+						found = true
+						return false
+					}
+				}
+				return true
 			}
-			if f := strings.Fields(line); len(f) == 2 && (f[0] == "0.0.0.0" || f[0] == "127.0.0.1") {
-				found = found || f[1] == domain
+			if strings.HasPrefix(line, "0.0.0.0") || strings.HasPrefix(line, "127.0.0.1") {
+				line = strings.ToLower(strings.TrimRight(line, "\r"))
+				if f := strings.Fields(line); len(f) == 2 && (f[0] == "0.0.0.0" || f[0] == "127.0.0.1") && f[1] == domain {
+					found = true
+					return false
+				}
 			}
+			return true
 		})
 		if err != nil {
 			return false, err
 		}
+		if found {
+			return true, nil
+		}
 	}
-	return found, nil
+	return false, nil
 }
 
 // parents is the name itself and every domain above it.
@@ -116,8 +131,8 @@ func parents(domain string) []string {
 	}
 }
 
-// eachLine treats a missing file as empty.
-func eachLine(path string, fn func(string)) error {
+// eachLine treats a missing file as empty and stops early when fn returns false.
+func eachLine(path string, fn func(string) bool) error {
 	file, err := os.Open(path) //nolint:gosec // paths come from the server's own flags
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -129,7 +144,9 @@ func eachLine(path string, fn func(string)) error {
 	lines := bufio.NewScanner(file)
 	lines.Buffer(nil, 1<<20)
 	for lines.Scan() {
-		fn(lines.Text())
+		if !fn(lines.Text()) {
+			return nil
+		}
 	}
 	return lines.Err()
 }

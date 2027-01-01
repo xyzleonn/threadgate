@@ -59,6 +59,7 @@ type Service struct {
 	now     func() time.Time
 	limit   *limiter
 	hashing chan struct{} // caps parallel Argon2 runs (memory!)
+	hashFn  func(string) (string, error)
 }
 
 // New returns an auth service. now may be nil.
@@ -71,6 +72,7 @@ func New(st *store.Store, now func() time.Time) *Service {
 		now:     now,
 		limit:   newLimiter(limitWindow, limitPerClient, limitGlobal),
 		hashing: make(chan struct{}, 2),
+		hashFn:  HashPassword,
 	}
 }
 
@@ -79,7 +81,7 @@ func (s *Service) hash(ctx context.Context, pw string) (string, error) {
 		return "", err
 	}
 	defer s.release()
-	return HashPassword(pw)
+	return s.hashFn(pw)
 }
 
 func (s *Service) verify(ctx context.Context, encoded, pw string) (bool, error) {
